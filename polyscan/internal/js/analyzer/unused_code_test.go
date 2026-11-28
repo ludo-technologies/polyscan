@@ -3,6 +3,7 @@ package analyzer
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -1409,6 +1410,52 @@ func TestIsConfigFile(t *testing.T) {
 		if result != tc.expected {
 			t.Errorf("isConfigFile(%q) = %v, want %v", tc.path, result, tc.expected)
 		}
+	}
+}
+
+// A tool loads its config or setup file by name and reads the default
+// export, so only the other exports of such a file need an import.
+func TestDetectUnusedExports_ConfigFileDefaultExport(t *testing.T) {
+	sources := map[string]string{
+		"/project/src/index.ts":       `export function main() {}`,
+		"/project/src/settings.ts":    `export default { debug: false };`,
+		"/project/next.config.ts":     `const nextConfig = {}; export default nextConfig;`,
+		"/project/eslint.config.mjs":  `export default [];`,
+		"/project/postcss.config.mjs": `const config = { plugins: {} }; export { config as default };`,
+		"/project/jest.config.js":     `module.exports = { preset: "ts-jest" };`,
+		"/project/global.setup.ts":    `export default async function globalSetup() {}`,
+		"/project/vitest.config.ts": `
+export function helper() {}
+export default { test: {} };
+`,
+	}
+	allInfos := make(map[string]*domain.ModuleInfo, len(sources))
+	analyzedFiles := make(map[string]bool, len(sources))
+	for path, source := range sources {
+		_, allInfos[path] = parseAndAnalyzeTSNamed(t, path, source)
+		analyzedFiles[path] = true
+	}
+	graph := BuildImportGraph(allInfos, analyzedFiles)
+
+	for _, tc := range []struct {
+		name   string
+		detect func(map[string]*domain.ModuleInfo, *ImportGraph) []*DeadCodeFinding
+		want   []string
+	}{
+		{"exports", DetectUnusedExports, []string{
+			"/project/src/settings.ts: Export 'default' is not imported by any other analyzed file",
+			"/project/vitest.config.ts: Export 'helper' is not imported by any other analyzed file",
+		}},
+		{"exported functions", DetectUnusedExportedFunctions, []string{
+			"/project/vitest.config.ts: Exported function 'helper' is not imported by any other analyzed file",
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := findingDescriptions(tc.detect(allInfos, graph))
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("findings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
 	}
 }
 

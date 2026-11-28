@@ -280,7 +280,7 @@ func DetectUnusedExports(allModuleInfos map[string]*domain.ModuleInfo, graph *Im
 			exportedNames := getExportedNames(exp)
 
 			for _, name := range exportedNames {
-				if isNextReservedExport(filePath, name, nextRoots) {
+				if isReadByFileConvention(filePath, name, nextRoots) {
 					continue
 				}
 				if importedNames == nil || !importedNames[name] {
@@ -418,6 +418,18 @@ func isConfigFile(filePath string) bool {
 	return false
 }
 
+// isReadByFileConvention reports whether a tool or framework reads
+// exportedName from filePath because of the file's name and location, in
+// which case no import of the export is expected. A tool loads its config or
+// setup file by name and reads the default export. nextRoots comes from
+// nextProjectRoots.
+func isReadByFileConvention(filePath, exportedName string, nextRoots map[string]bool) bool {
+	if exportedName == "default" && isConfigFile(filePath) {
+		return true
+	}
+	return isNextReservedExport(filePath, exportedName, nextRoots)
+}
+
 // DetectOrphanFiles detects files that are not reachable from any entry point via import chains.
 // Entry points are: index/main/app/server files, and files not imported by any other file.
 // Test files and config files are skipped.
@@ -538,7 +550,7 @@ func DetectUnusedExportedFunctions(allModuleInfos map[string]*domain.ModuleInfo,
 			exportedNames := getExportedNames(exp)
 
 			for _, name := range exportedNames {
-				if isNextReservedExport(filePath, name, nextRoots) {
+				if isReadByFileConvention(filePath, name, nextRoots) {
 					continue
 				}
 				if importedNames == nil || !importedNames[name] {
