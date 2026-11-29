@@ -28,6 +28,8 @@ const (
 type DeadCodeRequest struct {
 	// Input files or directories to analyze
 	Paths []string
+	// AstroPaths contribute export references but are not analyzed as JS files.
+	AstroPaths []string
 
 	// Output configuration
 	OutputFormat OutputFormat

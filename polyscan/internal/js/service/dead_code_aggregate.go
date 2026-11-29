@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"sort"
 	"time"
@@ -340,10 +341,27 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 	// are skipped rather than report what it uses as unused.
 	crossFileChecksSkipped := len(allModuleInfos) < len(paths)
 	var unusedFuncFindings, unusedExports, orphanFindings []*analyzer.DeadCodeFinding
+	graphModules := allModuleInfos
+	if !crossFileChecksSkipped && len(req.AstroPaths) > 0 {
+		graphModules = maps.Clone(allModuleInfos)
+		for _, path := range req.AstroPaths {
+			info, err := astroModuleInfo(path)
+			if err != nil {
+				warnings = append(warnings, fmt.Sprintf("[%s] Astro frontmatter: %v", path, err))
+				crossFileChecksSkipped = true
+				continue
+			}
+			graphModules[path] = info
+		}
+	}
 	if !crossFileChecksSkipped {
-		graph := analyzer.BuildImportGraph(allModuleInfos, analyzedFiles)
+		graph := analyzer.BuildImportGraph(graphModules, analyzedFiles)
 		unusedFuncFindings = analyzer.DetectUnusedExportedFunctions(allModuleInfos, graph)
 		unusedExports = analyzer.DetectUnusedExports(allModuleInfos, graph)
+		// Astro components aren't JS entry points or analysis targets.
+		if len(req.AstroPaths) > 0 {
+			graph = analyzer.BuildImportGraph(allModuleInfos, analyzedFiles)
+		}
 		orphanFindings = analyzer.DetectOrphanFiles(allModuleInfos, graph)
 	}
 

@@ -44,6 +44,7 @@ func buildSuffixIndex(knownFiles map[string]bool) *suffixIndex {
 // ImportGraph is the precomputed cross-file import relationship graph.
 // Build it once with BuildImportGraph and pass it to the Detect* functions.
 type ImportGraph struct {
+	astroSources map[string]bool
 	// importedNamesFromFile maps resolved file path → set of imported names from that file.
 	// A "*" entry means the file is namespace-imported or side-effect imported.
 	importedNamesFromFile map[string]map[string]bool
@@ -65,6 +66,7 @@ func BuildImportGraph(allModuleInfos map[string]*domain.ModuleInfo, analyzedFile
 	if len(allModuleInfos) == 0 {
 		return graph
 	}
+	graph.astroSources = astroSourceDirs(allModuleInfos)
 	idx := buildSuffixIndex(analyzedFiles)
 	for importingFile, info := range allModuleInfos {
 		for _, imp := range info.Imports {
@@ -280,7 +282,7 @@ func DetectUnusedExports(allModuleInfos map[string]*domain.ModuleInfo, graph *Im
 			exportedNames := getExportedNames(exp)
 
 			for _, name := range exportedNames {
-				if isReadByFileConvention(filePath, name, nextRoots) {
+				if isReadByFileConvention(filePath, name, nextRoots) || isAstroReservedExport(filePath, name, graph.astroSources) {
 					continue
 				}
 				if importedNames == nil || !importedNames[name] {
@@ -550,7 +552,7 @@ func DetectUnusedExportedFunctions(allModuleInfos map[string]*domain.ModuleInfo,
 			exportedNames := getExportedNames(exp)
 
 			for _, name := range exportedNames {
-				if isReadByFileConvention(filePath, name, nextRoots) {
+				if isReadByFileConvention(filePath, name, nextRoots) || isAstroReservedExport(filePath, name, graph.astroSources) {
 					continue
 				}
 				if importedNames == nil || !importedNames[name] {

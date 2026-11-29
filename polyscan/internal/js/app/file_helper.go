@@ -19,6 +19,18 @@ func NewFileHelper() *FileHelper {
 
 // CollectJSFiles collects JavaScript/TypeScript files from paths
 func (h *FileHelper) CollectJSFiles(paths []string, recursive bool, includePatterns, excludePatterns []string) ([]string, error) {
+	return h.collectFiles(paths, recursive, includePatterns, excludePatterns, h.isJSFile)
+}
+
+// CollectAstroFiles collects Astro components as references for dead-code
+// analysis. The JS-only include patterns do not govern these components.
+func (h *FileHelper) CollectAstroFiles(paths []string, recursive bool, excludePatterns []string) ([]string, error) {
+	return h.collectFiles(paths, recursive, nil, excludePatterns, func(path string) bool {
+		return strings.EqualFold(filepath.Ext(path), ".astro")
+	})
+}
+
+func (h *FileHelper) collectFiles(paths []string, recursive bool, includePatterns, excludePatterns []string, matches func(string) bool) ([]string, error) {
 	var files []string
 
 	for _, path := range paths {
@@ -32,7 +44,7 @@ func (h *FileHelper) CollectJSFiles(paths []string, recursive bool, includePatte
 			// directories it happens to live under are not part of the request.
 			// Include patterns are skipped entirely here, since dropping a file
 			// the user named explicitly would be the wrong answer.
-			if h.isJSFile(path) && !h.isExcluded(filepath.Base(path), excludePatterns) {
+			if matches(path) && !h.isExcluded(filepath.Base(path), excludePatterns) {
 				files = append(files, path)
 			}
 			continue
@@ -74,7 +86,7 @@ func (h *FileHelper) CollectJSFiles(paths []string, recursive bool, includePatte
 					return nil
 				}
 
-				if h.isJSFile(filePath) && h.isIncluded(relPath, includePatterns) && !h.isExcluded(relPath, excludePatterns) {
+				if matches(filePath) && h.isIncluded(relPath, includePatterns) && !h.isExcluded(relPath, excludePatterns) {
 					files = append(files, filePath)
 				}
 
@@ -89,7 +101,7 @@ func (h *FileHelper) CollectJSFiles(paths []string, recursive bool, includePatte
 			for _, entry := range entries {
 				if !entry.IsDir() {
 					filePath := filepath.Join(path, entry.Name())
-					if h.isJSFile(filePath) && h.isIncluded(entry.Name(), includePatterns) && !h.isExcluded(entry.Name(), excludePatterns) {
+					if matches(filePath) && h.isIncluded(entry.Name(), includePatterns) && !h.isExcluded(entry.Name(), excludePatterns) {
 						files = append(files, filePath)
 					}
 				}

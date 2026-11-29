@@ -121,6 +121,11 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests bool) ([]stri
 	return files, nil
 }
 
+// CollectAstroFiles finds Astro components with the same exclusions as JS.
+func CollectAstroFiles(paths []string, cfg *config.Config) ([]string, error) {
+	return app.NewFileHelper().CollectAstroFiles(paths, cfg.Analysis.Recursive, cfg.Analysis.ExcludePatterns)
+}
+
 // Run executes the selected analyses over files in parallel and collects
 // every response and error into one Result.
 //
@@ -138,7 +143,7 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests bool) ([]stri
 // detection, CBO and dependency analysis run over the other files: test
 // functions share a skeleton by convention, and a test's classes and imports
 // describe the tests, not the modules under test.
-func Run(ctx context.Context, files []string, cfg *config.Config, selected Selection) *Result {
+func Run(ctx context.Context, files []string, cfg *config.Config, selected Selection, astroPaths ...string) *Result {
 	var sources []string
 	for _, file := range files {
 		if !analyzer.IsTestFile(file) {
@@ -180,7 +185,7 @@ func Run(ctx context.Context, files []string, cfg *config.Config, selected Selec
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			resp, err := runDeadCode(ctx, snapshot, files, cfg)
+			resp, err := runDeadCode(ctx, snapshot, files, cfg, astroPaths)
 			mu.Lock()
 			result.DeadCode, result.DeadCodeErr = resp, err
 			mu.Unlock()
@@ -241,8 +246,10 @@ func runComplexity(ctx context.Context, snapshot *service.ProjectSnapshot, files
 }
 
 // runDeadCode runs dead code analysis over the snapshot.
-func runDeadCode(ctx context.Context, snapshot *service.ProjectSnapshot, files []string, cfg *config.Config) (*domain.DeadCodeResponse, error) {
-	return service.AnalyzeDeadCodeSnapshot(ctx, snapshot, DeadCodeRequest(files, cfg))
+func runDeadCode(ctx context.Context, snapshot *service.ProjectSnapshot, files []string, cfg *config.Config, astroPaths []string) (*domain.DeadCodeResponse, error) {
+	req := DeadCodeRequest(files, cfg)
+	req.AstroPaths = astroPaths
+	return service.AnalyzeDeadCodeSnapshot(ctx, snapshot, req)
 }
 
 // DeadCodeRequest builds the dead code request.

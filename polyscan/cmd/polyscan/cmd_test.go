@@ -956,3 +956,48 @@ func TestCheckRejectsMalformedExclude(t *testing.T) {
 		t.Errorf("err = %v, want the --exclude pattern named", err)
 	}
 }
+
+func TestAnalyzeAstroExportUsage(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"site/src/components/Card.astro": "---\r\nimport { CARD, label } from '../lib/styles';\r\n---\r\n<p class={CARD}>{label()}</p>",
+		"site/src/lib/styles.ts":         "export const CARD = 'card';\nexport function label() { return 'card'; }\nexport const genuinelyUnused = '';\n",
+		"site/src/pages/api/ping.ts":     "export const prerender = false;\nexport const GET = () => new Response('ok');\nexport const endpointExtra = '';\n",
+		"site/src/middleware.ts":         "export const onRequest = (ctx, next) => next();",
+		"site/src/content.config.ts":     "export const collections = {};",
+		"other/src/middleware.ts":        "export const onRequest = () => 'not Astro';",
+	}
+	for name, source := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, err := run(t, "analyze", "--select", "deadcode", "--format", "json", dir)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, used := range []string{"CARD", "label", "prerender", "GET", "collections"} {
+		if strings.Contains(out, "'"+used+"' is not imported") {
+			t.Errorf("%s incorrectly reported as unused", used)
+		}
+	}
+	for _, unused := range []string{"genuinelyUnused", "endpointExtra", "onRequest"} {
+		if got := strings.Count(out, "'"+unused+"' is not imported"); got != 1 {
+			t.Errorf("%s should be reported once, got %d", unused, got)
+		}
+	}
+	if strings.Contains(out, "Card.astro") {
+		t.Error("Astro component should supply references without appearing as an analyzed JS file")
+	}
+	excluded, err := run(t, "analyze", "--select", "deadcode", "--format", "json", "--exclude", "site/src/components", dir)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, excluded)
+	}
+	if !strings.Contains(excluded, "'CARD' is not imported") {
+		t.Error("an excluded component must not supply Astro references")
+	}
+}
