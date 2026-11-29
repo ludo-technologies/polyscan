@@ -53,6 +53,31 @@ export default function middleware() {}
 export const config = {};
 `,
 	"/docs/pages/index.tsx": `export default function Home() { return null; }`,
+	"/docs/pages/about.tsx": `
+export async function getServerSideProps() { return { props: {} }; }
+export function reportWebVitals() {}
+export default function About() { return null; }
+`,
+	"/docs/pages/blog/[slug].tsx": `
+export async function getStaticPaths() { return { paths: [], fallback: false }; }
+export async function getStaticProps() { return { props: {} }; }
+export default function Post() { return null; }
+`,
+	"/docs/pages/api/hello.ts": `
+export const config = { api: { bodyParser: false } };
+export default function handler() {}
+`,
+	"/docs/pages/_app.tsx": `
+export function reportWebVitals() {}
+export default function MyApp() { return null; }
+`,
+	"/docs/pages/_document.tsx": `export default function Document() { return null; }`,
+	"/docs/pages/404.tsx":       `export default function Custom404() { return null; }`,
+	// A component outside the pages directory is not a page.
+	"/docs/components/about.tsx": `
+export async function getServerSideProps() { return { props: {} }; }
+export default function About() { return null; }
+`,
 	"/docs/proxy.ts": `
 export function proxy() {}
 export const config = { matcher: "/" };
@@ -111,6 +136,22 @@ func TestIsNextReservedExport(t *testing.T) {
 		{"/web/src/instrumentation-client.ts", "register", false},
 		{"/web/middleware.ts", "default", false},
 		{"/web/src/lib/middleware.ts", "config", false},
+		{"/docs/pages/about.tsx", "default", true},
+		{"/docs/pages/about.tsx", "getServerSideProps", true},
+		{"/docs/pages/about.tsx", "reportWebVitals", false},
+		{"/docs/pages/blog/[slug].tsx", "getStaticPaths", true},
+		{"/docs/pages/blog/[slug].tsx", "getStaticProps", true},
+		{"/docs/pages/api/hello.ts", "default", true},
+		{"/docs/pages/api/hello.ts", "config", true},
+		{"/docs/pages/_app.tsx", "default", true},
+		{"/docs/pages/_app.tsx", "reportWebVitals", true},
+		{"/docs/pages/_document.tsx", "default", true},
+		{"/docs/pages/404.tsx", "default", true},
+		{"/docs/components/about.tsx", "default", false},
+		{"/docs/components/about.tsx", "getServerSideProps", false},
+		// A run from the project root passes relative paths.
+		{"app/page.tsx", "default", true},
+		{"pages/about.tsx", "default", true},
 		{"/docs/proxy.ts", "proxy", true},
 		{"/docs/proxy.ts", "config", true},
 		{"/docs/proxy.ts", "middleware", false},
@@ -127,6 +168,9 @@ func TestDetectUnusedExportedFunctions_NextConventionFiles(t *testing.T) {
 
 	got := findingDescriptions(DetectUnusedExportedFunctions(allInfos, graph))
 	want := []string{
+		"/docs/components/about.tsx: Exported function 'default' is not imported by any other analyzed file",
+		"/docs/components/about.tsx: Exported function 'getServerSideProps' is not imported by any other analyzed file",
+		"/docs/pages/about.tsx: Exported function 'reportWebVitals' is not imported by any other analyzed file",
 		"/web/middleware.ts: Exported function 'default' is not imported by any other analyzed file",
 		"/web/src/app/robots.ts: Exported function 'helper' is not imported by any other analyzed file",
 		"/web/src/lib/middleware.ts: Exported function 'default' is not imported by any other analyzed file",
