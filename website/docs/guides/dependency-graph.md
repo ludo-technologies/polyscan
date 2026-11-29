@@ -101,9 +101,9 @@ Rendering needs Graphviz, which provides the `dot` program. Install it with `bre
 
 ## A caution about path aliases
 
-polyscan does not resolve TypeScript path aliases. An import written `@/lib/util` becomes a module node of its own rather than resolving to `src/lib/util.ts`, which inflates the module count and drops the real edge.
+polyscan does not read `tsconfig.json`. It resolves an import that starts with `@/` or `~/`, such as `@/lib/util`, to the analyzed file whose path ends with `lib/util.ts`. An alias with another prefix is treated as a package and adds no edge.
 
-Every metric on this page is computed from the graph, so every one of them is affected. In a project that uses aliases throughout, treat the coupling numbers as a lower bound and the cycle list as incomplete. Projects using relative imports get accurate results. The [TypeScript guide](typescript-projects.md#path-aliases-are-not-resolved) covers this in detail.
+Every metric on this page is computed from the graph, so a missing edge affects every one of them. When an import cannot be resolved, the report carries a warning with the number of unresolved imports. Read the coupling numbers as a lower bound and the cycle list as incomplete while that number is large. The [TypeScript guide](typescript-projects.md#path-aliases-are-resolved-by-file-path) covers the rules in detail.
 
 ## A worked reading
 

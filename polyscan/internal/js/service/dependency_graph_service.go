@@ -82,7 +82,8 @@ func (s *DependencyGraphServiceImpl) AnalyzeSnapshot(ctx context.Context, snapsh
 
 	// Build dependency graph
 	graphBuilder := analyzer.NewDependencyGraphBuilder(&config)
-	graph, err := graphBuilder.BuildGraphFromASTs(asts)
+	graph, graphWarnings, err := graphBuilder.BuildGraphFromASTs(asts)
+	warnings = append(warnings, graphWarnings...)
 	if err != nil {
 		errors = append(errors, fmt.Sprintf("Failed to build dependency graph: %v", err))
 		return &domain.DependencyGraphResponse{

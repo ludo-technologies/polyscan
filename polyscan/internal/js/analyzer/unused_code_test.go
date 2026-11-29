@@ -1681,3 +1681,24 @@ console.log(usedConst, usedB, usedC);
 		t.Errorf("Expected no unused exported function findings, got %+v", findings)
 	}
 }
+
+func TestResolveAliasImportPaths_AnyDepth(t *testing.T) {
+	known := map[string]bool{
+		"src/a/b/c/d/e/deep.ts":  true,
+		"src/f/g/h/i/j/index.ts": true,
+		"src/other/deep.ts":      true,
+	}
+	idx := buildSuffixIndex(known)
+	for source, expected := range map[string]string{
+		"@/a/b/c/d/e/deep": "src/a/b/c/d/e/deep.ts",
+		"@/f/g/h/i/j":      "src/f/g/h/i/j/index.ts",
+	} {
+		got := resolveAliasImportPaths(source, idx)
+		if len(got) != 1 || got[0] != expected {
+			t.Errorf("resolveAliasImportPaths(%q) = %v, expected [%s]", source, got, expected)
+		}
+	}
+	if got := resolveAliasImportPaths("@/a/b/c/d/e/missing", idx); got != nil {
+		t.Errorf("expected no match for a file that does not exist, got %v", got)
+	}
+}

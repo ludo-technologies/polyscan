@@ -66,7 +66,7 @@ import { helper } from './helpers';
 	config.IncludeExternal = true
 	builder := NewDependencyGraphBuilder(config)
 
-	graph := builder.BuildGraph(moduleResult)
+	graph, _ := builder.BuildGraph(moduleResult)
 
 	if graph == nil {
 		t.Fatal("Expected graph to not be nil")
@@ -109,7 +109,7 @@ const module = await import('./dynamic-module');
 	}
 
 	builder := NewDependencyGraphBuilder(nil)
-	graph := builder.BuildGraph(moduleResult)
+	graph, _ := builder.BuildGraph(moduleResult)
 
 	edges := graph.GetOutgoingEdges("/src/app.js")
 
@@ -161,7 +161,7 @@ import { normalImport } from './utils';
 	config := DefaultDependencyGraphBuilderConfig()
 	config.IncludeTypeImports = true
 	builder := NewDependencyGraphBuilder(config)
-	graph := builder.BuildGraph(moduleResult)
+	graph, _ := builder.BuildGraph(moduleResult)
 
 	edges := graph.GetOutgoingEdges("/src/app.ts")
 
@@ -182,7 +182,7 @@ import { normalImport } from './utils';
 	// Test with type imports excluded
 	config.IncludeTypeImports = false
 	builder = NewDependencyGraphBuilder(config)
-	graph = builder.BuildGraph(moduleResult)
+	graph, _ = builder.BuildGraph(moduleResult)
 
 	edges = graph.GetOutgoingEdges("/src/app.ts")
 	for _, edge := range edges {
@@ -222,7 +222,7 @@ import { helper } from './helpers';
 	config := DefaultDependencyGraphBuilderConfig()
 	config.IncludeExternal = false
 	builder := NewDependencyGraphBuilder(config)
-	graph := builder.BuildGraph(moduleResult)
+	graph, _ := builder.BuildGraph(moduleResult)
 
 	// Should not have react node
 	if graph.GetNode("react") != nil {
@@ -232,7 +232,7 @@ import { helper } from './helpers';
 	// Test with external modules included
 	config.IncludeExternal = true
 	builder = NewDependencyGraphBuilder(config)
-	graph = builder.BuildGraph(moduleResult)
+	graph, _ = builder.BuildGraph(moduleResult)
 
 	// Should have react node
 	if graph.GetNode("react") == nil {
@@ -390,7 +390,7 @@ func TestDependencyGraphDirectedGraphMethodsAreDeterministicAndPreserveDuplicate
 
 func TestBuildGraphFromNilResult(t *testing.T) {
 	builder := NewDependencyGraphBuilder(nil)
-	graph := builder.BuildGraph(nil)
+	graph, _ := builder.BuildGraph(nil)
 
 	if graph == nil {
 		t.Fatal("Expected graph to not be nil even with nil input")
@@ -452,7 +452,7 @@ func TestResolveImportTargetWithExtensionResolution(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			result := builder.resolveImportTarget(tc.source, domain.ModuleTypeRelative, tc.fromFilePath, knownNodeIDs)
+			result := builder.resolveImportTarget(tc.source, domain.ModuleTypeRelative, tc.fromFilePath, knownNodeIDs, buildSuffixIndex(knownNodeIDs))
 			if result != tc.expected {
 				t.Errorf("resolveImportTarget(%q) = %q, expected %q", tc.source, result, tc.expected)
 			}
@@ -492,7 +492,7 @@ func TestResolveImportTargetWithIndexResolution(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			result := builder.resolveImportTarget(tc.source, domain.ModuleTypeRelative, tc.fromFilePath, knownNodeIDs)
+			result := builder.resolveImportTarget(tc.source, domain.ModuleTypeRelative, tc.fromFilePath, knownNodeIDs, buildSuffixIndex(knownNodeIDs))
 			if result != tc.expected {
 				t.Errorf("resolveImportTarget(%q) = %q, expected %q", tc.source, result, tc.expected)
 			}
@@ -535,7 +535,7 @@ func TestBuildGraphWithExtensionlessImports(t *testing.T) {
 	config := DefaultDependencyGraphBuilderConfig()
 	config.ProjectRoot = "/project"
 	builder := NewDependencyGraphBuilder(config)
-	graph := builder.BuildGraph(moduleResult)
+	graph, _ := builder.BuildGraph(moduleResult)
 
 	// Should have exactly 3 internal nodes (no ghost external nodes)
 	if graph.NodeCount() != 3 {
@@ -608,7 +608,7 @@ func TestBuildGraphNamesUnresolvedModuleFromItsID(t *testing.T) {
 	builder := NewDependencyGraphBuilder(config)
 
 	for range 50 {
-		graph := builder.BuildGraph(moduleResult)
+		graph, _ := builder.BuildGraph(moduleResult)
 
 		node := graph.GetNode("lib/missing/public")
 		if node == nil {
@@ -638,7 +638,7 @@ func TestBuildGraphNamesUnresolvedPackageFromItsSource(t *testing.T) {
 	config.ProjectRoot = "/project"
 	config.IncludeExternal = true
 	builder := NewDependencyGraphBuilder(config)
-	graph := builder.BuildGraph(moduleResult)
+	graph, _ := builder.BuildGraph(moduleResult)
 
 	node := graph.GetNode("@scope/pkg/sub")
 	if node == nil {
@@ -667,7 +667,7 @@ export const app = 1;
 	}
 
 	builder := NewDependencyGraphBuilder(nil)
-	graph, err := builder.BuildGraphFromASTs(asts)
+	graph, _, err := builder.BuildGraphFromASTs(asts)
 
 	if err != nil {
 		t.Fatalf("Failed to build graph: %v", err)
@@ -713,10 +713,167 @@ func TestResolveImportTargetWithEmittedExtension(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.source, func(t *testing.T) {
-			result := builder.resolveImportTarget(tc.source, domain.ModuleTypeRelative, "/project/src/index.ts", knownNodeIDs)
+			result := builder.resolveImportTarget(tc.source, domain.ModuleTypeRelative, "/project/src/index.ts", knownNodeIDs, buildSuffixIndex(knownNodeIDs))
 			if result != tc.expected {
 				t.Errorf("resolveImportTarget(%q) = %q, expected %q", tc.source, result, tc.expected)
 			}
 		})
+	}
+}
+
+func TestResolveImportTargetWithAlias(t *testing.T) {
+	testCases := []struct {
+		name     string
+		known    []string
+		source   string
+		from     string
+		expected string
+	}{
+		{
+			name:     "alias root is the project root",
+			known:    []string{"app/page.tsx", "lib/util.ts"},
+			source:   "@/lib/util",
+			from:     "app/page.tsx",
+			expected: "lib/util.ts",
+		},
+		{
+			name:     "alias root is src, importer inside it",
+			known:    []string{"src/app/main.ts", "src/lib/util.ts"},
+			source:   "~/lib/util",
+			from:     "src/app/main.ts",
+			expected: "src/lib/util.ts",
+		},
+		{
+			name:     "index file of a directory",
+			known:    []string{"app/page.tsx", "components/ui/index.ts"},
+			source:   "@/components/ui",
+			from:     "app/page.tsx",
+			expected: "components/ui/index.ts",
+		},
+		{
+			name:     "file wins over the index file of a directory of the same name",
+			known:    []string{"app/page.tsx", "lib/util.ts", "lib/util/index.ts"},
+			source:   "@/lib/util",
+			from:     "app/page.tsx",
+			expected: "lib/util.ts",
+		},
+		{
+			name:     "each app of a monorepo resolves to its own file",
+			known:    []string{"apps/web/app/page.tsx", "apps/web/lib/util.ts", "apps/admin/lib/util.ts"},
+			source:   "@/lib/util",
+			from:     "apps/web/app/page.tsx",
+			expected: "apps/web/lib/util.ts",
+		},
+		{
+			name:     "enclosing root wins over a deeper file of the same name",
+			known:    []string{"app/page.tsx", "utils.ts", "components/button/utils.ts"},
+			source:   "@/utils",
+			from:     "app/page.tsx",
+			expected: "utils.ts",
+		},
+		{
+			name:     "importer outside src reaches the src root",
+			known:    []string{"tests/util.test.ts", "src/lib/util.ts", "src/components/lib/util.ts"},
+			source:   "@/lib/util",
+			from:     "tests/util.test.ts",
+			expected: "src/lib/util.ts",
+		},
+		{
+			name:     "two equally near roots stay unresolved",
+			known:    []string{"tests/util.test.ts", "apps/web/lib/util.ts", "apps/admin/lib/util.ts"},
+			source:   "@/lib/util",
+			from:     "tests/util.test.ts",
+			expected: "@/lib/util",
+		},
+		{
+			name:     "no analyzed file stays unresolved",
+			known:    []string{"app/page.tsx"},
+			source:   "@/lib/missing",
+			from:     "app/page.tsx",
+			expected: "@/lib/missing",
+		},
+	}
+
+	for _, root := range []string{"", "/project/"} {
+		for _, tc := range testCases {
+			t.Run(root+tc.name, func(t *testing.T) {
+				knownNodeIDs := make(map[string]bool)
+				for _, id := range tc.known {
+					knownNodeIDs[root+id] = true
+				}
+				expected := tc.expected
+				if expected != tc.source {
+					expected = root + expected
+				}
+				builder := NewDependencyGraphBuilder(nil)
+				result := builder.resolveImportTarget(tc.source, domain.ModuleTypeAlias, root+tc.from, knownNodeIDs, buildSuffixIndex(knownNodeIDs))
+				if result != expected {
+					t.Errorf("resolveImportTarget(%q) from %s = %q, expected %q", tc.source, root+tc.from, result, expected)
+				}
+			})
+		}
+	}
+}
+
+func TestBuildGraphAliasEdgesAndUnresolvedWarning(t *testing.T) {
+	alias := func(source string) *domain.Import {
+		return &domain.Import{Source: source, SourceType: domain.ModuleTypeAlias}
+	}
+	relative := func(source string) *domain.Import {
+		return &domain.Import{Source: source, SourceType: domain.ModuleTypeRelative}
+	}
+	moduleResult := &domain.ModuleAnalysisResult{
+		Files: map[string]*domain.ModuleInfo{
+			"app/page.tsx": {Imports: []*domain.Import{
+				alias("@/lib/util"),
+				alias("@/lib/missing"),
+				alias("@/styles/globals.css"),
+				relative("./page.module.css"),
+				relative("./gone"),
+				{Source: "react", SourceType: domain.ModuleTypePackage},
+			}},
+			"lib/util.ts": {Imports: []*domain.Import{alias("@/app/page")}},
+		},
+	}
+
+	graph, warnings := NewDependencyGraphBuilder(nil).BuildGraph(moduleResult)
+
+	hasEdge := func(from, to string) bool {
+		for _, edge := range graph.GetOutgoingEdges(from) {
+			if edge.To == to {
+				return true
+			}
+		}
+		return false
+	}
+	if !hasEdge("app/page.tsx", "lib/util.ts") || !hasEdge("lib/util.ts", "app/page.tsx") {
+		t.Errorf("expected the aliased imports to connect app/page.tsx and lib/util.ts, got edges %v", graph.Edges)
+	}
+	if graph.GetNode("@/lib/util") != nil {
+		t.Error("a resolved alias must not leave a node of its own")
+	}
+	if node := graph.GetNode("@/lib/missing"); node == nil || !node.IsExternal {
+		t.Error("an alias no file answers must stay an external node")
+	}
+
+	// The two stylesheets are not modules, so they are not counted.
+	expected := `2 of 4 internal imports could not be resolved to an analyzed file, such as "./gone" in app/page.tsx`
+	if len(warnings) != 1 || warnings[0] != expected {
+		t.Errorf("warnings = %q, expected [%q]", warnings, expected)
+	}
+}
+
+func TestBuildGraphNoWarningWhenEveryImportResolves(t *testing.T) {
+	moduleResult := &domain.ModuleAnalysisResult{
+		Files: map[string]*domain.ModuleInfo{
+			"app/page.tsx": {Imports: []*domain.Import{
+				{Source: "@/lib/util", SourceType: domain.ModuleTypeAlias},
+				{Source: "./page.module.css", SourceType: domain.ModuleTypeRelative},
+			}},
+			"lib/util.ts": {},
+		},
+	}
+	if _, warnings := NewDependencyGraphBuilder(nil).BuildGraph(moduleResult); len(warnings) != 0 {
+		t.Errorf("expected no warning, got %q", warnings)
 	}
 }

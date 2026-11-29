@@ -516,6 +516,7 @@
       <div class="s"><div class="v num">{{printf "%.2f" .CouplingAnalysis.MainSequenceDeviation}}</div><div class="l">main sequence deviation</div></div>
       {{end}}
     </div>
+    {{range $.Deps.Warnings}}<p class="muted small note">{{.}}</p>{{end}}
 
     {{with .CouplingAnalysis}}
     {{if or .ZoneOfPain .ZoneOfUselessness .MainSequence}}
