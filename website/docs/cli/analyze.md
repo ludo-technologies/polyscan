@@ -111,7 +111,7 @@ Every finding carries a reason code and a severity. The full set is:
 | `unused_import` | Warning | An imported name is never used in the importing file |
 | `unused_exported_function` | Warning | An exported function or class is imported by no analyzed file |
 | `orphan_file` | Warning | A file that no analyzed file imports |
-| `unused_export` | Info | An exported value other than a function is imported by no analyzed file |
+| `unused_export` | Info | An exported value other than a function declaration or class is imported by no analyzed file. This includes a variable that holds an arrow function, such as `export const handler = () => {}` |
 
 The six critical reasons come from the control flow graph. The four remaining ones come from the cross-file import and export pass.
 
