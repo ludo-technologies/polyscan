@@ -382,7 +382,10 @@ func resolveAliasTarget(source, fromID string, idx *suffixIndex) string {
 		}
 		switch {
 		case best.id == "" || better(c, best):
-			best, tied = c, false
+			// A better file under the same root leaves a tie with another
+			// root standing.
+			tied = tied && c.root == best.root
+			best = c
 		case !better(best, c):
 			tied = true
 		}
