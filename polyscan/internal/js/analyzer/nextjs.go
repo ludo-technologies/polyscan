@@ -58,6 +58,13 @@ var nextRootFileExports = map[string][]string{
 	"instrumentation-client": {"onRouterTransitionStart"},
 }
 
+// nextPagesExports are the exports that Next.js reads from every file
+// under a pages directory. The Pages Router loads each of these files as a
+// page, an API route or a special file such as _app.
+var nextPagesExports = []string{
+	"default", "getStaticProps", "getStaticPaths", "getServerSideProps", "config",
+}
+
 // nextProjectRoots returns the directories that hold an app or pages
 // directory among the analyzed files. Next.js looks for the files in
 // nextRootFileExports in these directories.
@@ -80,8 +87,13 @@ func nextProjectRoots(allModuleInfos map[string]*domain.ModuleInfo) map[string]b
 func isNextReservedExport(filePath, exportedName string, nextRoots map[string]bool) bool {
 	base := filepath.Base(filePath)
 	convention := strings.TrimSuffix(base, filepath.Ext(base))
-	if extra, ok := nextAppFileExports[convention]; ok && strings.Contains(filepath.ToSlash(filePath), "/app/") {
+	dirs := strings.Split(filepath.ToSlash(filepath.Dir(filePath)), "/")
+	if extra, ok := nextAppFileExports[convention]; ok && slices.Contains(dirs, "app") {
 		return slices.Contains(nextSegmentExports, exportedName) || slices.Contains(extra, exportedName)
+	}
+	if slices.Contains(dirs, "pages") {
+		return slices.Contains(nextPagesExports, exportedName) ||
+			convention == "_app" && exportedName == "reportWebVitals"
 	}
 	return nextRoots[filepath.Dir(filePath)] && slices.Contains(nextRootFileExports[convention], exportedName)
 }
