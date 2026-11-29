@@ -1634,3 +1634,50 @@ func TestDetectUnusedExports_NextPageDefaultExportSkipped(t *testing.T) {
 		t.Fatalf("Expected 0 findings for Next.js page default export, got %d", len(findings))
 	}
 }
+
+func TestDetectUnusedExports_VariableDeclarations(t *testing.T) {
+	libSource := `
+export const usedConst = 1;
+export const unusedConst = 1;
+export const unusedArrow = () => 1;
+export let unusedA = 1, usedB = 2;
+export const { usedC, unusedD } = { usedC: 1, unusedD: 2 };
+`
+	appSource := `
+import { usedConst, usedB, usedC } from './lib';
+console.log(usedConst, usedB, usedC);
+`
+	_, libMod := parseAndAnalyzeTSNamed(t, "/src/lib.ts", libSource)
+	_, appMod := parseAndAnalyzeTSNamed(t, "/src/app.ts", appSource)
+
+	allInfos := map[string]*domain.ModuleInfo{
+		"/src/lib.ts": libMod,
+		"/src/app.ts": appMod,
+	}
+	analyzedFiles := map[string]bool{
+		"/src/lib.ts": true,
+		"/src/app.ts": true,
+	}
+
+	graph := BuildImportGraph(allInfos, analyzedFiles)
+
+	var got []string
+	for _, f := range DetectUnusedExports(allInfos, graph) {
+		if f.Severity != SeverityLevelInfo {
+			t.Errorf("Expected info severity, got %v: %s", f.Severity, f.Description)
+		}
+		got = append(got, f.Description)
+	}
+	var want []string
+	for _, name := range []string{"unusedConst", "unusedArrow", "unusedA", "unusedD"} {
+		want = append(want, "Export '"+name+"' is not imported by any other analyzed file")
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Expected findings %v, got %v", want, got)
+	}
+
+	// An exported arrow function stays an info-level unused export.
+	if findings := DetectUnusedExportedFunctions(allInfos, graph); len(findings) != 0 {
+		t.Errorf("Expected no unused exported function findings, got %+v", findings)
+	}
+}

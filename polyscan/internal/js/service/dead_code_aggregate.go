@@ -161,6 +161,7 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 			metrics := fileMetricsByPath[filePath]
 			entry := domain.FileDeadCode{
 				FilePath:          filePath,
+				Functions:         []domain.FunctionDeadCode{},
 				FileLevelFindings: []domain.DeadCodeFinding{f},
 				TotalFindings:     1,
 				TotalFunctions:    metrics.totalFunctions,
