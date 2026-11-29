@@ -147,6 +147,10 @@ polyscan knows the file conventions of Next.js. Inside a file under a path conta
 
 Add `.next`, `.vercel`, and `.turbo` to your exclude list.
 
+### Tool config files
+
+A tool such as ESLint, Vitest, or Tailwind CSS loads its config file by name, so nothing in your code imports it. polyscan treats a file as a config or setup file when `config` or `setup` is one of the dot-separated parts of its name, as in `next.config.ts`, `eslint.config.mjs`, and `vitest.setup.ts`. The default export of such a file is exempt from the unused-export findings, and the file is never reported as an orphan. Its other exports are checked like those of any file.
+
 ### Nuxt and Vue
 
 Add `.nuxt` and `.output` to your exclude list. Only the `.ts` and `.js` files are analyzed, since `.vue` files are not parsed.

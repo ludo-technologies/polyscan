@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The JavaScript/TypeScript `unused_exported_function`, `unused_export` and `orphan_file` checks do not run while a file of the run cannot be read or parsed, because the imports of that file are unknown. The score summary, the text report and the HTML report say so, and the JSON report sets `cross_file_checks_skipped` in the dead code summary and `dead_code_cross_file_checks_skipped` in the run summary. Before, the exports such a file imported or re-exported were reported as unused, and a barrel that failed to parse made most of the public API look unused (#219)
+- The default export of a JavaScript/TypeScript config or setup file, such as `next.config.ts`, `eslint.config.mjs` or `vitest.setup.ts`, is no longer reported as an unused export. A tool loads such a file by name, so nothing imports it. A file counts when `config` or `setup` is one of the dot-separated parts of its name, which is the rule the orphan file check already used. The other exports of the file are still checked (#243)
 
 ## [0.7.0] - 2026-11-18
 
