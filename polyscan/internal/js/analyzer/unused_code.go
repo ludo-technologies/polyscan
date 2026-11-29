@@ -10,27 +10,19 @@ import (
 )
 
 // suffixIndex provides O(1) alias import path resolution by pre-indexing
-// all known files by their path suffixes up to maxSuffixDepth components.
+// all known files by every suffix of their path.
 type suffixIndex struct {
-	bySuffix map[string][]string // normalized suffix → list of matching absolute file paths
+	bySuffix map[string][]string // normalized suffix → list of matching file paths
 }
-
-const maxSuffixDepth = 5
 
 // buildSuffixIndex constructs the suffix index from the set of known files.
 // For a file "/repo/src/utils/math.ts" it inserts entries for:
-// "math.ts", "utils/math.ts", "src/utils/math.ts", "repo/src/utils/math.ts"
-// (up to maxSuffixDepth components).
+// "math.ts", "utils/math.ts", "src/utils/math.ts", "repo/src/utils/math.ts".
 func buildSuffixIndex(knownFiles map[string]bool) *suffixIndex {
 	idx := &suffixIndex{bySuffix: make(map[string][]string, len(knownFiles))}
 	for file := range knownFiles {
-		normalized := filepath.ToSlash(file)
-		parts := strings.Split(normalized, "/")
-		start := len(parts) - maxSuffixDepth
-		if start < 0 {
-			start = 0
-		}
-		for i := start; i < len(parts); i++ {
+		parts := strings.Split(filepath.ToSlash(file), "/")
+		for i := range parts {
 			suffix := strings.Join(parts[i:], "/")
 			if suffix == "" {
 				continue

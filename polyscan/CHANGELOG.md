@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Next.js App Router files are recognized when the `app` directory is the first part of a relative path, as in `polyscan analyze .` from the project root. Before, `app/page.tsx` was matched only in a path that had a directory above `app`
 - The JavaScript/TypeScript dependency graph resolves imports that start with `@/` or `~/` to the analyzed files they name. No `tsconfig.json` is read: `@/lib/util` resolves to the file whose path ends with `lib/util.ts`, and when several files match, to the one nearest to the importing file. Before, every such import became an external node without a file, so a project that used the alias throughout lost most of its edges, and its cycles, maximum depth and coupling metrics were wrong. Projects that use these aliases get different dependency scores. When an internal import still cannot be resolved, the dependency section of the JSON, text and HTML reports carries a warning with the number of such imports and one example (#246)
 - The text and HTML reports show the warnings of the dependency analysis. Before, only the JSON report carried them
+- A JavaScript/TypeScript import through `@/` or `~/` resolves whatever the depth of the path after the prefix. Before, a path of more than five segments, the `index` file of a directory included, matched no file, so the exports of a deeply nested file that was imported only this way were reported as unused
 
 ## [0.7.0] - 2026-11-18
 
