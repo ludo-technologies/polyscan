@@ -802,6 +802,13 @@ func (f *OutputFormatterImpl) writeDepsText(response *domain.DependencyGraphResp
 		}
 	}
 
+	if len(response.Warnings) > 0 {
+		fmt.Fprintf(writer, "\nWarnings:\n")
+		for _, w := range response.Warnings {
+			fmt.Fprintf(writer, "  - %s\n", w)
+		}
+	}
+
 	return nil
 }
 

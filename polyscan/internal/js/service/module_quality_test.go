@@ -217,3 +217,27 @@ func TestWriteHTMLRendersRollupTables(t *testing.T) {
 		}
 	}
 }
+
+func TestDependencyWarningsReachTheTextAndHTMLReports(t *testing.T) {
+	_, _, depsResponse := moduleQualityFixtures()
+	warning := `2 of 4 internal imports could not be resolved to an analyzed file, such as "./gone" in app/page.tsx`
+	depsResponse.Warnings = []string{warning}
+	results := domain.AnalysisResults{Deps: depsResponse}
+	formatter := NewOutputFormatter()
+
+	var text bytes.Buffer
+	if err := formatter.WriteAnalyze(results, domain.OutputFormatText, &text, time.Second); err != nil {
+		t.Fatalf("WriteAnalyze failed: %v", err)
+	}
+	if !strings.Contains(text.String(), "Warnings:\n  - "+warning) {
+		t.Errorf("expected the text report to list the warning:\n%s", text.String())
+	}
+
+	var html bytes.Buffer
+	if err := formatter.WriteHTML(results, &html, time.Second); err != nil {
+		t.Fatalf("WriteHTML failed: %v", err)
+	}
+	if !strings.Contains(html.String(), "2 of 4 internal imports could not be resolved") {
+		t.Error("expected the HTML report to show the warning")
+	}
+}

@@ -1,7 +1,10 @@
 package analyzer
 
 import (
+	"fmt"
+	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/domain"
@@ -50,10 +53,11 @@ func NewDependencyGraphBuilder(config *DependencyGraphBuilderConfig) *Dependency
 	}
 }
 
-// BuildGraph constructs a DependencyGraph from ModuleAnalysisResult
-func (b *DependencyGraphBuilder) BuildGraph(moduleResult *domain.ModuleAnalysisResult) *domain.DependencyGraph {
+// BuildGraph constructs a DependencyGraph from ModuleAnalysisResult. The
+// warnings say how many internal imports no analyzed file answers, when any.
+func (b *DependencyGraphBuilder) BuildGraph(moduleResult *domain.ModuleAnalysisResult) (*domain.DependencyGraph, []string) {
 	if moduleResult == nil {
-		return domain.NewDependencyGraph()
+		return domain.NewDependencyGraph(), nil
 	}
 
 	graph := domain.NewDependencyGraph()
@@ -70,6 +74,9 @@ func (b *DependencyGraphBuilder) BuildGraph(moduleResult *domain.ModuleAnalysisR
 		knownNodeIDs[id] = true
 	}
 
+	aliasIndex := buildSuffixIndex(knownNodeIDs)
+	var unresolved unresolvedImports
+
 	// Create edges from imports
 	for filePath, moduleInfo := range moduleResult.Files {
 		fromID := b.normalizeModuleID(filePath)
@@ -85,10 +92,13 @@ func (b *DependencyGraphBuilder) BuildGraph(moduleResult *domain.ModuleAnalysisR
 				continue
 			}
 
-			edge := b.createDependencyEdge(fromID, imp, filePath, knownNodeIDs)
+			edge := b.createDependencyEdge(fromID, imp, filePath, knownNodeIDs, aliasIndex)
 			if edge != nil {
 				// Ensure target node exists (for external or unresolved modules)
 				toID := edge.To
+				if !b.isExternalModule(imp.Source, imp.SourceType) {
+					unresolved.count(fromID, imp.Source, knownNodeIDs[toID])
+				}
 				if graph.GetNode(toID) == nil {
 					externalNode := b.createExternalNode(toID, imp.SourceType)
 					graph.AddNode(externalNode)
@@ -101,16 +111,51 @@ func (b *DependencyGraphBuilder) BuildGraph(moduleResult *domain.ModuleAnalysisR
 	// Update node flags (IsEntryPoint, IsLeaf)
 	graph.UpdateNodeFlags()
 
-	return graph
+	return graph, unresolved.warnings()
+}
+
+// unresolvedImports counts the internal imports of a graph, which are the
+// relative, aliased and absolute ones, and those among them that no analyzed
+// file answers. An unresolved import whose specifier ends in an extension
+// other than a JavaScript or TypeScript one, such as "./page.module.css",
+// names a file the analysis never reads, so it is not counted at all.
+type unresolvedImports struct {
+	total, missing int
+	// file and source name one unresolved import as an example: the first
+	// in file order, so the warning does not depend on map iteration.
+	file, source string
+}
+
+func (u *unresolvedImports) count(fromID, source string, resolved bool) {
+	if resolved {
+		u.total++
+		return
+	}
+	if ext := path.Ext(source); ext != "" && !slices.Contains(sourceExtensions, ext) {
+		return
+	}
+	u.total++
+	u.missing++
+	if u.file == "" || fromID < u.file || (fromID == u.file && source < u.source) {
+		u.file, u.source = fromID, source
+	}
+}
+
+func (u *unresolvedImports) warnings() []string {
+	if u.missing == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("%d of %d internal imports could not be resolved to an analyzed file, such as %q in %s", u.missing, u.total, u.source, u.file)}
 }
 
 // BuildGraphFromASTs constructs a DependencyGraph directly from parsed ASTs
-func (b *DependencyGraphBuilder) BuildGraphFromASTs(asts map[string]*parser.Node) (*domain.DependencyGraph, error) {
+func (b *DependencyGraphBuilder) BuildGraphFromASTs(asts map[string]*parser.Node) (*domain.DependencyGraph, []string, error) {
 	moduleResult, err := b.moduleAnalyzer.AnalyzeAll(asts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return b.BuildGraph(moduleResult), nil
+	graph, warnings := b.BuildGraph(moduleResult)
+	return graph, warnings, nil
 }
 
 // normalizeModuleID normalizes a file path to a module ID
@@ -200,7 +245,7 @@ func (b *DependencyGraphBuilder) createExternalNode(id string, moduleType domain
 }
 
 // createDependencyEdge creates a DependencyEdge from an import
-func (b *DependencyGraphBuilder) createDependencyEdge(fromID string, imp *domain.Import, fromFilePath string, knownNodeIDs map[string]bool) *domain.DependencyEdge {
+func (b *DependencyGraphBuilder) createDependencyEdge(fromID string, imp *domain.Import, fromFilePath string, knownNodeIDs map[string]bool, aliasIndex *suffixIndex) *domain.DependencyEdge {
 	if imp == nil {
 		return nil
 	}
@@ -209,7 +254,7 @@ func (b *DependencyGraphBuilder) createDependencyEdge(fromID string, imp *domain
 	edgeType := b.getEdgeType(imp)
 
 	// Resolve target module ID
-	toID := b.resolveImportTarget(imp.Source, imp.SourceType, fromFilePath, knownNodeIDs)
+	toID := b.resolveImportTarget(imp.Source, imp.SourceType, fromFilePath, knownNodeIDs, aliasIndex)
 
 	// Extract specifier names
 	var specifiers []string
@@ -245,7 +290,7 @@ func (b *DependencyGraphBuilder) getEdgeType(imp *domain.Import) domain.Dependen
 }
 
 // resolveImportTarget resolves an import source to a target module ID
-func (b *DependencyGraphBuilder) resolveImportTarget(source string, sourceType domain.ModuleType, fromFilePath string, knownNodeIDs map[string]bool) string {
+func (b *DependencyGraphBuilder) resolveImportTarget(source string, sourceType domain.ModuleType, fromFilePath string, knownNodeIDs map[string]bool, aliasIndex *suffixIndex) string {
 	switch sourceType {
 	case domain.ModuleTypeRelative:
 		// Resolve relative path from the importing file
@@ -266,7 +311,10 @@ func (b *DependencyGraphBuilder) resolveImportTarget(source string, sourceType d
 		return source
 
 	case domain.ModuleTypeAlias:
-		// Use the source as-is for aliases (resolution would require tsconfig)
+		if target := resolveAliasTarget(source, b.normalizeModuleID(fromFilePath), aliasIndex); target != "" {
+			return target
+		}
+		// No single match; keep the specifier (will become external)
 		return source
 
 	case domain.ModuleTypeAbsolute:
@@ -274,6 +322,88 @@ func (b *DependencyGraphBuilder) resolveImportTarget(source string, sourceType d
 
 	default:
 		return source
+	}
+}
+
+// resolveAliasTarget picks the module an aliased specifier such as
+// "@/lib/util" denotes for the file fromID. No tsconfig.json is read: the
+// candidates are the modules whose path ends with the rest of the specifier,
+// as in the dead code analysis, and the directory in front of that ending is
+// the root the alias would stand for. A root that encloses the importing file
+// wins, the deepest first, which is the nearest tsconfig.json of a monorepo.
+// Without one, the root that shares the most leading directories with the
+// importing file wins, then the shallowest, which finds "src/lib/util.ts" from
+// "tests/util.test.ts". It returns "" when no module matches or two roots
+// rank the same.
+func resolveAliasTarget(source, fromID string, idx *suffixIndex) string {
+	rest := source[strings.Index(source, "/")+1:]
+	endings := moduleCandidates(rest)
+	fromDir := path.Dir(fromID) + "/"
+
+	type candidate struct {
+		id       string
+		root     string
+		encloses bool
+		shared   int // leading directories the root shares with fromDir
+		depth    int // directories of the root
+		priority int // position of the matched ending in endings
+	}
+	// better reports whether a ranks before b; equal roots rank by priority.
+	better := func(a, b candidate) bool {
+		if a.encloses != b.encloses {
+			return a.encloses
+		}
+		if a.shared != b.shared {
+			return a.shared > b.shared
+		}
+		if a.depth != b.depth {
+			return a.depth < b.depth
+		}
+		return a.root == b.root && a.priority < b.priority
+	}
+
+	var best candidate
+	tied := false
+	for _, id := range resolveAliasImportPaths(source, idx) {
+		priority := slices.IndexFunc(endings, func(ending string) bool {
+			return id == ending || strings.HasSuffix(id, "/"+ending)
+		})
+		if priority < 0 {
+			continue
+		}
+		root := strings.TrimSuffix(id, endings[priority])
+		c := candidate{
+			id:       id,
+			root:     root,
+			encloses: strings.HasPrefix(fromDir, root),
+			shared:   sharedDirectories(root, fromDir),
+			depth:    strings.Count(root, "/"),
+			priority: priority,
+		}
+		switch {
+		case best.id == "" || better(c, best):
+			best, tied = c, false
+		case !better(best, c):
+			tied = true
+		}
+	}
+	if tied {
+		return ""
+	}
+	return best.id
+}
+
+// sharedDirectories counts the leading directories two slash-terminated
+// directory paths have in common.
+func sharedDirectories(a, b string) int {
+	shared := 0
+	for {
+		i := strings.Index(a, "/")
+		if i < 0 || !strings.HasPrefix(b, a[:i+1]) {
+			return shared
+		}
+		shared++
+		a, b = a[i+1:], b[i+1:]
 	}
 }
 
