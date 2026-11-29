@@ -26,16 +26,16 @@ Type-only imports are treated as real edges in the dependency graph because they
 
 Because there is no type checker involved, polyscan cannot reason about types across files. It will not tell you that a function returns the wrong type or that an interface member is unused. Use `tsc --noEmit` for that. polyscan answers a different question, which is whether the code is structured in a way you can keep working with.
 
-### Path aliases are not resolved
+### Path aliases are resolved by file path
 
-This is the limitation most likely to affect you. If your `tsconfig.json` maps `@/*` to `src/*`, polyscan does not know that.
+polyscan does not read the `paths` of your `tsconfig.json`. It resolves an import that starts with `@/` or `~/` from the paths of the analyzed files instead.
 
 ```ts title="src/app/main.ts"
 import { label } from "@/lib/util";
 import type { Role } from "@/lib/types";
 ```
 
-polyscan records `@/lib/util` as a module in its own right rather than resolving it to `src/lib/util.ts`. In a three-file project with two aliased imports, the dependency graph reports five modules instead of three:
+The rest of the specifier, `lib/util` here, is matched against the end of each analyzed file path, with the same extension and `index` file rules as a relative import. `src/lib/util.ts` matches, so the dependency graph gets an edge from `src/app/main.ts` to `src/lib/util.ts`:
 
 ```console
 $ polyscan analyze --format json --select deps src/ 2>/dev/null \
@@ -43,25 +43,29 @@ $ polyscan analyze --format json --select deps src/ 2>/dev/null \
 src/app/main.ts
 src/lib/types.ts
 src/lib/util.ts
-@/lib/types
-@/lib/util
 ```
 
-The two extra entries are phantoms. They have no file behind them, and the real edge from `main.ts` to `util.ts` is missing.
+When several files match, polyscan takes the directory in front of the matched ending as the directory the alias stands for, and picks one match in this order:
 
-The effects are:
+1. A directory that contains the importing file wins, and the deepest one first. In a monorepo where each app maps `@/*` to its own folder, an import in `apps/web` resolves to a file of `apps/web`.
+2. Otherwise the directory that shares the most leading directories with the importing file wins, and then the shallowest one. This is how `tests/util.test.ts` reaches `src/lib/util.ts`.
 
-- **Module counts are inflated** in the `deps` output and in the health score's dependency category.
-- **Real edges are missing**, so cycles that pass through an aliased import are not detected.
-- **Maximum depth is understated**, because chains are broken at every alias.
+When that order does not single out one file, the import is left unresolved.
 
-Relative imports such as `./util` and `../lib/util` resolve correctly, so a project that uses relative imports throughout gets an accurate graph.
+An unresolved import becomes an external node named after the specifier, such as `@/lib/util`, and adds no edge between two files. The `deps` section then carries a warning that counts these imports and names one of them:
 
-There is no configuration key for path aliases.
+```text
+3 of 120 internal imports could not be resolved to an analyzed file, such as "@/lib/generated" in app/page.tsx
+```
 
-!!! tip "Getting an accurate graph today"
+The count covers relative imports as well as aliased ones. An import of a file that polyscan does not analyze, such as a stylesheet, is not counted. The warning appears in the JSON, text and HTML reports.
 
-    If the dependency graph matters to you more than your import style does, relative imports give correct results now. Otherwise, read the `deps` numbers as a lower bound on your real coupling, and rely on the complexity, dead code, and clone analyses, none of which depend on import resolution.
+The limits are:
+
+- **Only the `@/` and `~/` prefixes are recognized.** Another alias, such as `@app/lib/util` or `#lib/util`, is treated as a package and adds no edge. There is no configuration key for path aliases.
+- **The result can differ from your `tsconfig.json`.** polyscan picks by file path, so an alias that maps to an unusual directory can resolve to another file of the same name, or stay unresolved.
+
+Relative imports such as `./util` and `../lib/util` do not depend on any of this.
 
 ### Vue single-file components are not parsed
 

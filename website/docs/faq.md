@@ -30,7 +30,7 @@ No. It parses the source with tree-sitter and never invokes `tsc`, `go build`, `
 
 ### Does polyscan read `tsconfig.json` path aliases?
 
-No. An import written `@/lib/util` becomes a module node of its own rather than resolving to `src/lib/util.ts`. This inflates module counts in the dependency analysis, drops real edges, and hides cycles that pass through an alias. Relative imports resolve correctly. See [the TypeScript guide](guides/typescript-projects.md#path-aliases-are-not-resolved).
+It does not read `tsconfig.json`, but it resolves imports that start with `@/` or `~/`. An import written `@/lib/util` resolves to the analyzed file whose path ends with `lib/util.ts`, and the nearest one when several match. Other alias prefixes are treated as packages. When an import cannot be resolved, the dependency analysis reports how many were left out. See [the TypeScript guide](guides/typescript-projects.md#path-aliases-are-resolved-by-file-path).
 
 ### Does polyscan support Vue single-file components?
 
