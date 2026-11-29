@@ -1,6 +1,7 @@
 package analyzer
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/domain"
@@ -757,5 +758,39 @@ func TestNilAST(t *testing.T) {
 	}
 	if len(info.Imports) != 0 {
 		t.Errorf("Expected 0 imports for nil AST, got %d", len(info.Imports))
+	}
+}
+
+func TestExportVariableDeclarationNames(t *testing.T) {
+	tests := []struct {
+		source string
+		want   []string
+	}{
+		{`export const a = 1;`, []string{"a"}},
+		{`export const f = () => 1;`, []string{"f"}},
+		{`export let a = 1, b = 2;`, []string{"a", "b"}},
+		{`export var a;`, []string{"a"}},
+		{`export const { a, b: c, d = 2, e: f = 3, ...rest } = obj;`, []string{"a", "c", "d", "f", "rest"}},
+		{`export const [a, , b = 1, ...c] = arr;`, []string{"a", "b", "c"}},
+		{`export const { a: { b }, c: [d] } = obj;`, []string{"b", "d"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.source, func(t *testing.T) {
+			_, info := parseAndAnalyzeTS(t, tt.source)
+			if len(info.Exports) != 1 {
+				t.Fatalf("Expected 1 export, got %d", len(info.Exports))
+			}
+			var got []string
+			for _, spec := range info.Exports[0].Specifiers {
+				if spec.Local != spec.Exported {
+					t.Errorf("Expected local and exported names to match, got %q and %q", spec.Local, spec.Exported)
+				}
+				got = append(got, spec.Exported)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("Expected exported names %v, got %v", tt.want, got)
+			}
+		})
 	}
 }

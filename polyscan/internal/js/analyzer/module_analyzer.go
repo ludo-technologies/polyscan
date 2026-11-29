@@ -416,11 +416,23 @@ func (ma *ModuleAnalyzer) processExportNamedDeclaration(node *parser.Node) *doma
 	// Process declaration if present
 	if node.Declaration != nil {
 		exp.Declaration = string(node.Declaration.Type)
+		names := []string{node.Declaration.Name}
 		if node.Declaration.Name != "" {
 			exp.Name = node.Declaration.Name
+		} else {
+			// A variable declaration has no name of its own: `export const a = 1, { b } = o`
+			// exports every name its declarators bind.
+			names = nil
+			for _, declarator := range node.Declaration.Declarations {
+				if len(declarator.Children) > 0 {
+					names = appendBindingNames(names, declarator.Children[0])
+				}
+			}
+		}
+		for _, name := range names {
 			exp.Specifiers = append(exp.Specifiers, domain.ExportSpecifier{
-				Local:    node.Declaration.Name,
-				Exported: node.Declaration.Name,
+				Local:    name,
+				Exported: name,
 				IsType:   node.IsTypeOnly,
 			})
 		}
@@ -440,6 +452,26 @@ func (ma *ModuleAnalyzer) processExportNamedDeclaration(node *parser.Node) *doma
 	}
 
 	return exp
+}
+
+// appendBindingNames appends the names that a binding target declares. The target
+// is an identifier or a destructuring pattern, such as `{ a, b: [c], ...d }`.
+func appendBindingNames(names []string, target *parser.Node) []string {
+	switch target.Type {
+	case parser.NodeIdentifier:
+		return append(names, target.Name)
+	case "pair_pattern":
+		// `key: target`
+		return appendBindingNames(names, target.Children[len(target.Children)-1])
+	case "assignment_pattern", "object_assignment_pattern":
+		// `target = default`
+		return appendBindingNames(names, target.Children[0])
+	case "object_pattern", "array_pattern", "rest_pattern":
+		for _, child := range target.Children {
+			names = appendBindingNames(names, child)
+		}
+	}
+	return names
 }
 
 // processExportDefaultDeclaration processes a default export declaration
