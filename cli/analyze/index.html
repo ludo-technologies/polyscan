@@ -2178,7 +2178,7 @@
 <tr>
 <td><code>unused_export</code></td>
 <td>Info</td>
-<td>An exported value other than a function is imported by no analyzed file</td>
+<td>An exported value other than a function declaration or class is imported by no analyzed file. This includes a variable that holds an arrow function, such as <code>export const handler = () =&gt; {}</code></td>
 </tr>
 </tbody>
 </table>
