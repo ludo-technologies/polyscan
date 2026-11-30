@@ -24,6 +24,7 @@ polyscan analyze --format json src/ > report.json
   "deps": { },
   "module_quality": [ ],
   "diagnostics": [ ],
+  "generated_files": [ ],
   "summary": { }
 }
 ```
@@ -41,6 +42,7 @@ polyscan analyze --format json src/ > report.json
 | `deps` | object | Present only when dependency analysis ran (Go, JavaScript/TypeScript) |
 | `module_quality` | array | Per-file rollups joined across the analyses that ran |
 | `diagnostics` | array | One record per file the run could not read or parse. Omitted when every file was analyzed |
+| `generated_files` | array | The paths of the files left out because they declare themselves [generated](../configuration/reference.md#analysisinclude_generated). Omitted when there is none |
 | `summary` | object | Always present |
 
 The six analysis keys are omitted entirely when `--select` excludes them or when no analyzed language has them, so consumers should check for their presence rather than assume it. Every other collection is present even when empty: a section with nothing to report carries `[]` or `{}`, never `null`.
@@ -54,6 +56,7 @@ This is the object most scripts want. It carries the health score, the per-categ
   "total_files": 2,
   "analyzed_files": 2,
   "skipped_files": 0,
+  "generated_files": 0,
   "complexity_enabled": true,
   "dead_code_enabled": true,
   "clone_enabled": true,
@@ -118,6 +121,8 @@ The `*_enabled` flags say which dimensions actually ran and therefore which the 
 `grade` is one of `A`, `B`, `C`, `D`, `F`, or `N/A`. The last appears only when the summary failed validation, in which case `health_score` is 0 as well.
 
 `total_files`, `analyzed_files` and `skipped_files` describe the whole run, whichever analyses were selected: a file that could not be read or parsed is counted as skipped and charged the parse-error penalty even when complexity analysis did not run. The top-level `diagnostics` array names each skipped file with a `code` of `read_error` or `parse_error` and a `message`, so a consumer can tell the two apart without parsing the `errors` strings of the individual analyses. The complexity object below carries its own file counts, which cover only the files that analysis saw, and `dead_code_files` counts the JavaScript/TypeScript files the dead code analysis covered, which is the divisor of the dead code penalty.
+
+`generated_files` counts the files left out because they declare themselves generated. They are not part of `total_files`, and the top-level `generated_files` array names them.
 
 `project_scale` is a size label derived from `analyzed_files`. See [Project scale](health-score.md#project-scale) for the thresholds. `total_loc` is the number of lines the clone analysis read, so it is `0` when clone analysis is turned off.
 

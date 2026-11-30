@@ -20,6 +20,7 @@ polyscan analyze -o reports/quality.html src/            # Custom output path
 polyscan analyze --min-complexity 10 .                   # List only functions at or above 10
 polyscan analyze --exclude 'src/generated/**' .          # Leave a directory out of every analysis
 polyscan analyze --include-tests .                       # Analyze test files and test code too
+polyscan analyze --include-generated .                   # Analyze files with a generated-code header too
 polyscan analyze -c ci.polyscan.toml .                   # Read the settings from a named file
 polyscan analyze src/ test/ scripts/build.ts             # Several paths at once
 ```
@@ -36,6 +37,7 @@ polyscan analyze src/ test/ scripts/build.ts             # Several paths at once
 | `--config` | `-c` | | The `.polyscan.toml` file to read. Skips discovery. The file must exist |
 | `--exclude` | | | Files and directories to leave out, comma-separated or repeated. A glob without a slash matches a file name or a directory name anywhere on the path. A glob with a slash matches a path relative to the analyzed directory, with `**` for any number of segments. The patterns are added to those of the configuration file |
 | `--include-tests` | | `false` | Analyze test files and test code, which are left out by default. When given, it replaces `analysis.include_tests` in the configuration file |
+| `--include-generated` | | `false` | Analyze files with a generated-code header, which are left out by default. When given, it replaces `analysis.include_generated` in the configuration file |
 
 Without `--config`, polyscan reads the nearest `.polyscan.toml` in the first path or a directory above it. The file sets the complexity thresholds, the files to leave out and whether test code is analyzed for every language, and a flag takes precedence over it. See [how polyscan finds your config file](../configuration/index.md#how-polyscan-finds-your-config-file). A configuration error ends the command with exit code 1.
 
@@ -43,7 +45,11 @@ Without `--config`, polyscan reads the nearest `.polyscan.toml` in the first pat
 
 The language of each file is detected from its extension. Complexity and clone detection cover every supported language. Dependency analysis covers Go, Java and JavaScript/TypeScript. Coupling (CBO) covers Go, Rust, Java and JavaScript/TypeScript, and cohesion (LCOM4) covers Go, Rust and Java. Dead code exists for JavaScript/TypeScript only, and the health score is computed over the dimensions that ran: a dimension a language does not have is left out, not scored as clean.
 
-For Go, Rust, C++ and Java, version control, dependency and build output directories are not walked: any directory whose name starts with a dot, and `node_modules`, `vendor`, `target`, `build`, `dist` and `third_party`. A path named on the command line is analyzed whatever it is called. JavaScript/TypeScript additionally skips a longer built-in list and the files its root `.gitignore` ignores. Further exclusions for every language come from `analysis.exclude` in the configuration file and from `--exclude`; see the [built-in skips](../configuration/reference.md#built-in-skips). A file that cannot be read is skipped and listed under errors. A file with a syntax error is analyzed without the functions that contain it, counted as partial, and listed under warnings. C++ libraries hit this routinely, because a macro that opens a namespace or declares an attribute is a syntax error without the preprocessor.
+For Go, Rust, C++ and Java, version control, dependency and build output directories are not walked: any directory whose name starts with a dot, and `node_modules`, `vendor`, `target`, `build`, `dist` and `third_party`. A path named on the command line is analyzed whatever it is called. JavaScript/TypeScript additionally skips a longer built-in list and the files its root `.gitignore` ignores. Further exclusions for every language come from `analysis.exclude` in the configuration file and from `--exclude`; see the [built-in skips](../configuration/reference.md#built-in-skips).
+
+A file that declares itself generated is left out of every analysis. See [generated files](../configuration/reference.md#analysisinclude_generated) for the markers that count. The score summary gives the number of files left out, and the reports list them.
+
+A file that cannot be read is skipped and listed under errors. A file with a syntax error is analyzed without the functions that contain it, counted as partial, and listed under warnings. C++ libraries hit this routinely, because a macro that opens a namespace or declares an attribute is a syntax error without the preprocessor.
 
 ## Output behavior
 

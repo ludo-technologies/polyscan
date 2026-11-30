@@ -69,6 +69,7 @@ A flag given on the command line takes precedence over the file:
 | --- | --- | --- |
 | `analysis.exclude` | `--exclude` | The flag's patterns are added to the file's patterns, and both apply |
 | `analysis.include_tests` | `--include-tests` | The flag replaces the file's value, but only when you give it |
+| `analysis.include_generated` | `--include-generated` | The flag replaces the file's value, but only when you give it |
 | `check.max_complexity` | `--max-complexity` | The flag replaces the file's value when you give it |
 | `check.max_cycles` | `--max-cycles` | The flag replaces the file's value when you give it |
 | `check.allow_dead_code` | `--allow-dead-code` | The flag replaces the file's value when you give it |

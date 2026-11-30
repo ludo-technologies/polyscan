@@ -24,7 +24,7 @@ The report opens on an Overview and puts the per-analysis detail behind four mor
 | Classes | Coupling and cohesion statistics, with the most coupled and the least cohesive class (Go, Rust, Java and JavaScript/TypeScript) |
 | Architecture | Module dependencies, main sequence zones, circular imports, and the longest dependency chains (Go, Java and JavaScript/TypeScript) |
 
-Above the tabs, the header names the project and reports how many files were analyzed, how many were skipped, and how long the run took.
+Above the tabs, the header names the project and reports how many files were analyzed, how many were skipped, how many generated files were left out, and how long the run took. The Overview ends with the list of the generated files that were left out.
 
 ### The Overview
 
