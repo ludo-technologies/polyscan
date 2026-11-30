@@ -394,6 +394,27 @@ func TestAnalyzeDependenciesOfGoAndJava(t *testing.T) {
 	}
 }
 
+func TestAnalyzeDependenciesOfRust(t *testing.T) {
+	report, err := Analyze([]string{"../../testdata/rustdeps", "../../testdata/godeps"}, Options{Deps: true, IncludeTests: true}, nil)
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	graph := report.Deps.Graph
+	want := []string{
+		"example.com/godeps/app", "example.com/godeps/lib", "example.com/godeps/model",
+		"rust:fixture_app", "rust:fixture_core", "rust:fixture_core::model", "rust:fixture_core::store",
+	}
+	if got := graph.NodeIDs(); !reflect.DeepEqual(got, want) {
+		t.Errorf("nodes = %v, want %v", got, want)
+	}
+	// The test module of model.rs names store::disk, but test code stays
+	// out of the graph even with the tests included.
+	cycles := report.Deps.Analysis.CircularDependencies
+	if cycles == nil || cycles.TotalCycles != 1 {
+		t.Errorf("cycles = %+v, want the cycle between model and store", cycles)
+	}
+}
+
 func TestAnalyzeDependenciesOfAGoAndAJavaPackageOfOneName(t *testing.T) {
 	dir := t.TempDir()
 	for path, content := range map[string]string{

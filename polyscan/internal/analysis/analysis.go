@@ -19,13 +19,15 @@ import (
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang/golang"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang/java"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/lang/rust"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/rustdeps"
 )
 
 // Options selects the analyses to run and tunes them.
 type Options struct {
 	Complexity bool
 	Clones     bool
-	// Deps builds the package dependency graph. Go and Java are the
+	// Deps builds the dependency graph. Go, Java and Rust are the
 	// languages of the generic engine with one so far.
 	Deps bool
 	// LCOM measures the cohesion of each type's methods, for the languages
@@ -134,8 +136,9 @@ type Report struct {
 	Files      Files         `json:"files"`
 	Complexity *Complexity   `json:"complexity,omitempty"`
 	Clones     *clone.Report `json:"clone,omitempty"`
-	// Deps is the Go and Java package dependency graph, in the shape the
-	// unified report renders, or nil when no package could be placed in one.
+	// Deps is the dependency graph of the Go and Java packages and the
+	// Rust modules, in the shape the unified report renders, or nil when
+	// the graph has no node.
 	Deps *jsdomain.DependencyGraphResponse `json:"deps,omitempty"`
 	// Cohesion is the LCOM4 analysis, or nil when no analyzed file belongs
 	// to a language that has one.
@@ -295,12 +298,12 @@ func withoutTests(functions []engine.Function) []engine.Function {
 	return kept
 }
 
-// analyzeDeps builds the package dependency graph of the Go and Java files
-// among files. Test files stay out of it: their imports describe the tests,
-// not the package. The packages of both languages share one graph, which no
-// import crosses from one language to the other. A Java node's ID carries
-// javadeps.NodePrefix, so a Java package named like a Go import path stays a
-// node of its own.
+// analyzeDeps builds the dependency graph of the Go and Java packages and
+// the Rust modules among files. Test files stay out of it: their imports
+// describe the tests, not the package. The three languages share one graph,
+// which no import crosses from one language to another. The ID of a Java or
+// Rust node carries the NodePrefix of its language, so a Java package or a
+// Rust crate named like a Go import path stays a node of its own.
 func analyzeDeps(report *Report, files []collectedFile) error {
 	paths := map[*engine.Language][]string{}
 	for _, file := range files {
@@ -318,6 +321,9 @@ func analyzeDeps(report *Report, files []collectedFile) error {
 		return err
 	}
 	if err := add(javadeps.Build(paths[java.Language])); err != nil {
+		return err
+	}
+	if err := add(rustdeps.Build(paths[rust.Language])); err != nil {
 		return err
 	}
 	if graph.NodeCount() == 0 {

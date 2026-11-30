@@ -29,7 +29,7 @@ polyscan analyze src/ test/ scripts/build.ts             # Several paths at once
 
 | Flag | Short | Default | Description |
 | --- | --- | --- | --- |
-| `--select` | `-s` | `complexity,deadcode,clone,cbo,lcom,deps` | Comma-separated list of analyses to run. `deps` applies to Go, Java and JavaScript/TypeScript; `cbo` to Go, Rust, Java and JavaScript/TypeScript; `lcom` to Go, Rust and Java; `deadcode` to JavaScript/TypeScript only |
+| `--select` | `-s` | `complexity,deadcode,clone,cbo,lcom,deps` | Comma-separated list of analyses to run. `deps` applies to Go, Rust, Java and JavaScript/TypeScript; `cbo` to Go, Rust, Java and JavaScript/TypeScript; `lcom` to Go, Rust and Java; `deadcode` to JavaScript/TypeScript only |
 | `--format` | `-f` | `html` | Output format. Accepts `html`, `json`, or `text` |
 | `--no-open` | | `false` | Write the HTML report without opening a browser |
 | `--output` | `-o` | `polyscan-report.html` | Path for the HTML report file |
@@ -43,7 +43,7 @@ Without `--config`, polyscan reads the nearest `.polyscan.toml` in the first pat
 
 ## Language coverage
 
-The language of each file is detected from its extension. Complexity and clone detection cover every supported language. Dependency analysis covers Go, Java and JavaScript/TypeScript. Coupling (CBO) covers Go, Rust, Java and JavaScript/TypeScript, and cohesion (LCOM4) covers Go, Rust and Java. Dead code exists for JavaScript/TypeScript only, and the health score is computed over the dimensions that ran: a dimension a language does not have is left out, not scored as clean.
+The language of each file is detected from its extension. Complexity and clone detection cover every supported language. Dependency analysis covers Go, Rust, Java and JavaScript/TypeScript. Coupling (CBO) covers Go, Rust, Java and JavaScript/TypeScript, and cohesion (LCOM4) covers Go, Rust and Java. Dead code exists for JavaScript/TypeScript only, and the health score is computed over the dimensions that ran: a dimension a language does not have is left out, not scored as clean.
 
 For Go, Rust, C++ and Java, version control, dependency and build output directories are not walked: any directory whose name starts with a dot, and `node_modules`, `vendor`, `target`, `build`, `dist` and `third_party`. A path named on the command line is analyzed whatever it is called. JavaScript/TypeScript additionally skips a longer built-in list and the files its root `.gitignore` ignores. Further exclusions for every language come from `analysis.exclude` in the configuration file and from `--exclude`; see the [built-in skips](../configuration/reference.md#built-in-skips).
 
@@ -186,13 +186,21 @@ A type with no method left in the graph is not listed, and test code stays out.
 
 ### Dependencies {#deps}
 
-*Go, Java and JavaScript/TypeScript.* Builds the import graph and derives from it the circular imports, the maximum dependency depth, and the Martin coupling metrics for each module.
+*Go, Rust, Java and JavaScript/TypeScript.* Builds the import graph and derives from it the circular imports, the maximum dependency depth, and the Martin coupling metrics for each module.
 
 For JavaScript/TypeScript a module is a file. The graph resolves both ECMAScript modules and CommonJS `require` calls. Circular imports are found with Tarjan's strongly connected components algorithm. Dynamic imports are excluded from the cycle check, because a dynamic import does not create a load-time cycle.
 
 For Go a module is a package. Each file's import paths resolve through the nearest `go.mod`: the package's import path is the module path plus its directory, so no path aliasing is involved. `_test.go` files are left out, because their imports describe the tests rather than the package, and so are the `vendor` and `testdata` directories the go tool ignores. An import of the standard library or of another module names no package in the tree and becomes no edge. The compiler forbids import cycles, so the cycle report is always empty for Go, and the value lies in the instability, the distance from the main sequence and the dependency depth. Abstractness is the share of a package's exported type declarations that are interfaces. A Go file outside any `go.mod` cannot be placed in a package; it is reported as a warning and, when no package resolves at all, the dependency dimension is left out of the score.
 
 For Java a module is a package, named by the package declarations of its files, and the files of one package in several directories make one module. Its ID is `java:` followed by the package name, such as `java:com.example.app`. A single-type, on-demand or static import adds an edge when its name leads to a top-level type that a package of the tree declares, or when an on-demand import names that package. An import from the JDK or a library adds no edge, even when its package shares a prefix with a package of the tree. Java accepts import cycles, so the cycle report covers them. Abstractness is the share of a package's public top-level types that are interfaces, annotation types or abstract classes. A file without a package declaration is left out with a warning.
+
+For Rust a module is the root of a crate or one of its top-level modules. A file under the `src` directory of the nearest `Cargo.toml` belongs to the top-level module that its path starts with, so `src/config.rs`, `src/config/mod.rs` and `src/config/filter.rs` are all the module `config`. `src/lib.rs` and `src/main.rs` are the crate root, and so is a file under `src` that the `Cargo.toml` names as the `path` of the library or of a binary. The other binaries under `src/bin` make one module named `bin`. The ID of a node is `rust:` followed by the crate name and the module, such as `rust:proxy` for the root and `rust:proxy::config` for a module.
+
+A `use` declaration or a qualified path adds an edge when it names another module or crate of the tree. A path counts when it starts with `crate`, `self` or `super`, with the name of the file's own crate, or with the name of a dependency that its `Cargo.toml` declares, which covers a dependency renamed with `package = "..."` and a library named with `[lib] name`. In the crate root, a path that starts with the name of a module counts too. A path that names an item of another crate's root, such as `engine::Config`, leads to the root node of that crate. Paths in the arguments of a macro are read as well. A path into the standard library or a crate outside the tree adds no edge.
+
+A module reaches its own crate root the way a child reaches its parent, for example through `use crate::Error`, so that edge is not drawn, and the paths inside one top-level module add none either. An item that the crate root re-exports is not followed to the module that defines it. Rust accepts cycles between the modules of one crate, so the cycle report covers them. Abstractness is the share of a module's structs, enums, unions and traits declared with `pub`, in any form, that are traits.
+
+Test code stays out of the graph: `#[test]` functions, the functions, impls, traits, modules and `use` declarations under `#[cfg(test)]`, the files of a module declared as `#[cfg(test)] mod name;`, and the test files. A file outside `src`, such as an example, a benchmark or a build script, is left out. A Rust file with no `Cargo.toml` that has a `[package]` above it is left out with a warning, and so are the crates of a tree that share one name.
 
 The full graph — nodes, edges, per-module metrics, cycles — is in the `deps` section of the [JSON output](../output/json-schema.md#deps).
 

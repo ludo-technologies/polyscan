@@ -3,6 +3,7 @@ package rustdeps
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -11,6 +12,9 @@ import (
 
 // Crate is the package a Cargo.toml declares.
 type Crate struct {
+	// Dir is the directory of the Cargo.toml, in the form of the directory
+	// the Resolver was asked about.
+	Dir string
 	// Package is the package name as written.
 	Package string
 	// Name is the name the package's own binaries, examples and tests use
@@ -22,6 +26,9 @@ type Crate struct {
 	// package = "..." is used under its key, so settings = { package =
 	// "my-proxy" } maps settings to my-proxy.
 	Dependencies map[string]string
+	// Roots are the crate root files the manifest names with a path key
+	// in [lib] or [[bin]], relative to Dir and slash-separated.
+	Roots []string
 }
 
 // dependencies is one dependency table, whose values are a version string or
@@ -36,7 +43,11 @@ type manifest struct {
 	} `toml:"package"`
 	Lib struct {
 		Name string `toml:"name"`
+		Path string `toml:"path"`
 	} `toml:"lib"`
+	Bin []struct {
+		Path string `toml:"path"`
+	} `toml:"bin"`
 	Dependencies      dependencies `toml:"dependencies"`
 	DevDependencies   dependencies `toml:"dev-dependencies"`
 	BuildDependencies dependencies `toml:"build-dependencies"`
@@ -71,6 +82,9 @@ func (r *Resolver) Crate(dir string) (*Crate, error) {
 		if crate, err = parseManifest(content); err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
+		if crate != nil {
+			crate.Dir = dir
+		}
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	} else if parent := filepath.Dir(dir); parent != dir {
@@ -80,6 +94,14 @@ func (r *Resolver) Crate(dir string) (*Crate, error) {
 	}
 	r.byDir[dir] = crate
 	return crate, nil
+}
+
+func binPaths(m manifest) []string {
+	var paths []string
+	for _, bin := range m.Bin {
+		paths = append(paths, bin.Path)
+	}
+	return paths
 }
 
 func parseManifest(content []byte) (*Crate, error) {
@@ -100,6 +122,11 @@ func parseManifest(content []byte) (*Crate, error) {
 	}
 	if crate.Name == "" {
 		crate.Name = strings.ReplaceAll(m.Package.Name, "-", "_")
+	}
+	for _, root := range append([]string{m.Lib.Path}, binPaths(m)...) {
+		if root != "" {
+			crate.Roots = append(crate.Roots, path.Clean(filepath.ToSlash(root)))
+		}
 	}
 	tables := []dependencies{m.Dependencies, m.DevDependencies, m.BuildDependencies}
 	for _, target := range m.Target {

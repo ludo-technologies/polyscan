@@ -39,7 +39,7 @@ polyscan analyze --format json src/ > report.json
 | `clone` | object | Present only when clone detection ran |
 | `cbo` | object | Present only when coupling analysis ran (Go, Rust, JavaScript/TypeScript) |
 | `lcom` | object | Present only when cohesion analysis ran (Go, Rust, Java) |
-| `deps` | object | Present only when dependency analysis ran (Go, JavaScript/TypeScript) |
+| `deps` | object | Present only when dependency analysis ran (Go, Rust, Java, JavaScript/TypeScript) |
 | `module_quality` | array | Per-file rollups joined across the analyses that ran |
 | `diagnostics` | array | One record per file the run could not read or parse. Omitted when every file was analyzed |
 | `generated_files` | array | The paths of the files left out because they declare themselves [generated](../configuration/reference.md#analysisinclude_generated). Omitted when there is none |
@@ -403,7 +403,7 @@ The `summary` object carries a `findings_by_reason` map, which is the most conve
 
 ## `deps`
 
-*Go, Java and JavaScript/TypeScript.*
+*Go, Rust, Java and JavaScript/TypeScript.*
 
 ```json
 {
@@ -414,7 +414,7 @@ The `summary` object carries a `findings_by_reason` map, which is the most conve
 }
 ```
 
-`graph` holds the nodes and edges of the import graph. A node is a JavaScript/TypeScript file, identified by its path, a Go package, identified by its import path with `name` holding the package name and `file_path` its directory, or a Java package, identified by `java:` followed by the package name, such as `java:com.example.app`, with `name` holding the package name and `file_path` the directory that holds most of its files. Every node carries the `abstractness` the graph builder measured: the export count for a JavaScript module, the share of exported types that are interfaces for a Go package, and the share of public top-level types that are interfaces, annotation types or abstract classes for a Java package. A Go or Java edge joins two packages once, with `weight` counting the files that import the target, and carries no `location`. `analysis` holds the derived results, including the circular dependencies, the maximum depth, the per-module Martin metrics, and the coupling analysis with its Zone of Pain and main-sequence module lists. A `module_metrics` entry reports only what the import graph itself measures: the coupling numbers, the risk level, the direct dependencies, the dependents and the exported names. Sizes are not among them, because `module_quality` reports lines and function counts per file, and a module's transitive dependencies are not either, because `dependency_matrix` carries the full edge set to walk.
+`graph` holds the nodes and edges of the import graph. A node is a JavaScript/TypeScript file, identified by its path, a Go package, identified by its import path with `name` holding the package name and `file_path` its directory, or a Java package, identified by `java:` followed by the package name, such as `java:com.example.app`, with `name` holding the package name and `file_path` the directory that holds most of its files, or the root of a Rust crate or one of its top-level modules, identified by `rust:` followed by its path, such as `rust:proxy` or `rust:proxy::config`, with `name` holding the path and `file_path` the file of the module, or its directory when it has no file of its own beside it. Every node carries the `abstractness` the graph builder measured: the export count for a JavaScript module, the share of exported types that are interfaces for a Go package, and the share of public top-level types that are interfaces, annotation types or abstract classes for a Java package, and the share of the structs, enums, unions and traits declared with `pub` that are traits for a Rust module. A Go, Java or Rust edge joins two nodes once, with `weight` counting the files that name the target, and carries no `location`. `analysis` holds the derived results, including the circular dependencies, the maximum depth, the per-module Martin metrics, and the coupling analysis with its Zone of Pain and main-sequence module lists. A `module_metrics` entry reports only what the import graph itself measures: the coupling numbers, the risk level, the direct dependencies, the dependents and the exported names. Sizes are not among them, because `module_quality` reports lines and function counts per file, and a module's transitive dependencies are not either, because `dependency_matrix` carries the full edge set to walk.
 
 ## `module_quality`
 
@@ -435,7 +435,7 @@ One entry per file, joining what each analysis measured about it, across every l
 }
 ```
 
-`module_name` comes from dependency analysis and is omitted when that analysis did not run or the file is not JavaScript/TypeScript; Go and Java dependency nodes are packages, not files, so they name no entry here. The complexity columns come from complexity analysis and the dead-code columns from dead code detection, so a run that skipped one of them leaves those columns at zero rather than dropping the file.
+`module_name` comes from dependency analysis and is omitted when that analysis did not run or the file is not JavaScript/TypeScript; Go and Java dependency nodes are packages and Rust nodes are modules, not files, so they name no entry here. The complexity columns come from complexity analysis and the dead-code columns from dead code detection, so a run that skipped one of them leaves those columns at zero rather than dropping the file.
 
 Unlike the rest of the report, these counts are taken before the presentation filters: `--min-complexity` and `min_severity` change what `complexity.functions` and `dead_code.files` show without changing what a module is measured as carrying. The entries are ranked worst first: high-risk functions, then maximum complexity, then average complexity, then dead-code findings.
 

@@ -5,7 +5,7 @@ description: Analyze module architecture using polyscan - class coupling (CBO), 
 
 # Architecture Review with polyscan
 
-Run the polyscan CLI to understand module structure and coupling. Dependency analysis exists for Go and Java (package graph) and JavaScript/TypeScript (module graph); coupling (CBO) for Go, Rust, Java and JavaScript/TypeScript; class cohesion (LCOM4) for Go, Rust and Java; C++ gets complexity and clone detection only. No install needed: `npx polyscan@latest analyze <path>`.
+Run the polyscan CLI to understand module structure and coupling. Dependency analysis exists for Go and Java (package graph), Rust (graph of crate roots and top-level modules) and JavaScript/TypeScript (module graph); coupling (CBO) for Go, Rust, Java and JavaScript/TypeScript; class cohesion (LCOM4) for Go, Rust and Java; C++ gets complexity and clone detection only. No install needed: `npx polyscan@latest analyze <path>`.
 
 ## Commands
 

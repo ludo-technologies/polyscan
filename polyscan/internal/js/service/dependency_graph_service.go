@@ -179,7 +179,8 @@ func AnalyzeDependencyGraph(ctx context.Context, graph *domain.DependencyGraph, 
 }
 
 // AnalyzeDependencies analyzes a graph built outside this service, such as
-// a Go or Java package graph or the union of several graphs, with the
+// a Go or Java package graph, a Rust module graph or the union of several
+// graphs, with the
 // default coupling thresholds and cycle detection, and wraps the result in a
 // response stamped now.
 func AnalyzeDependencies(graph *domain.DependencyGraph, warnings, errors []string) (*domain.DependencyGraphResponse, error) {
