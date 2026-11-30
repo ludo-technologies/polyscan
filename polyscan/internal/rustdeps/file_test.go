@@ -62,7 +62,7 @@ test-util = { path = "../test-util" }
 [target.'cfg(unix)'.dependencies]
 sys = { package = "net-sys", path = "../sys" }
 `,
-		"crates/renamed/Cargo.toml":      "[package]\nname = \"renamed\"\n\n[lib]\nname = \"other\"\n",
+		"crates/renamed/Cargo.toml":      "[package]\nname = \"renamed\"\n\n[lib]\nname = \"other\"\npath = \"src/tool.rs\"\n\n[[bin]]\nname = \"cli\"\n\n[[bin]]\nname = \"main\"\npath = \"./main.rs\"\n",
 		"crates/net-core/src/lib.rs":     "",
 		"crates/renamed/src/bin/main.rs": "",
 	}
@@ -77,10 +77,10 @@ sys = { package = "net-sys", path = "../sys" }
 	}
 	r := NewResolver()
 	for dir, want := range map[string]*Crate{
-		"crates/net-core/src": {Package: "net-core", Name: "net_core", Dependencies: map[string]string{
+		"crates/net-core/src": {Dir: filepath.Join(root, "crates/net-core"), Package: "net-core", Name: "net_core", Dependencies: map[string]string{
 			"serde": "serde", "tokio": "tokio", "settings": "app-config", "test_util": "test-util", "sys": "net-sys",
 		}},
-		"crates/renamed/src/bin": {Package: "renamed", Name: "other", Dependencies: map[string]string{}},
+		"crates/renamed/src/bin": {Dir: filepath.Join(root, "crates/renamed"), Package: "renamed", Name: "other", Dependencies: map[string]string{}, Roots: []string{"src/tool.rs", "main.rs"}},
 		"crates":                 nil,
 	} {
 		got, err := r.Crate(filepath.Join(root, dir))

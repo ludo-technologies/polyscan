@@ -1292,6 +1292,18 @@ func (l *Language) testSpans(root *sitter.Node, source []byte) []span {
 	return spans
 }
 
+// TestCodeOf returns a function that reports whether a node of the tree
+// below root lies in the code the TestCode query marks as tests.
+func (l *Language) TestCodeOf(root *sitter.Node, source []byte) (func(*sitter.Node) bool, error) {
+	if err := l.compile(); err != nil {
+		return nil, err
+	}
+	tests := l.testSpans(root, source)
+	return func(node *sitter.Node) bool {
+		return within(tests, node.StartByte(), node.EndByte())
+	}, nil
+}
+
 // within reports whether one of the spans contains the byte range.
 func within(spans []span, start, end uint32) bool {
 	for _, s := range spans {

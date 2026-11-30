@@ -513,6 +513,23 @@ func TestAnalyzeJavaDependencies(t *testing.T) {
 	}
 }
 
+func TestAnalyzeRustDependencies(t *testing.T) {
+	out, err := run(t, "analyze", "--format", "json", "--select", "deps", "../../testdata/rustdeps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := decodeAnalyzeJSON(t, out)
+	if doc.Deps == nil {
+		t.Fatal("expected a deps section for Rust modules")
+	}
+	if doc.Deps.Analysis.TotalModules != 4 {
+		t.Errorf("deps analysis = %+v, want 2 crate roots and 2 modules", doc.Deps.Analysis)
+	}
+	if doc.Summary == nil || !doc.Summary.DepsEnabled {
+		t.Errorf("summary = %+v, want the dependency dimension enabled", doc.Summary)
+	}
+}
+
 func TestAnalyzeGoDependenciesOnlyCountsSkippedFiles(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root can read an unreadable file")
@@ -774,6 +791,7 @@ func TestCheckExitCodes(t *testing.T) {
 		{"allowed cycle", []string{"--allow-circular-deps", cycle}, 0},
 		{"cycle not selected", []string{"--select", "complexity,clone", cycle}, 0},
 		{"Java package cycle", []string{"--select", "deps", "../../testdata/javadeps"}, exitCodeQualityIssues},
+		{"Rust module cycle", []string{"--select", "deps", "../../testdata/rustdeps"}, exitCodeQualityIssues},
 		{"missing path", []string{filepath.Join(t.TempDir(), "missing")}, exitCodeAnalysisError},
 		{"no source files", []string{t.TempDir()}, exitCodeAnalysisError},
 		{"unknown flag", []string{"--bogus", "../../testdata/go"}, exitCodeAnalysisError},

@@ -58,7 +58,8 @@ func Combine(generic *analysis.Report, javascript *js.Result) (domain.AnalysisRe
 	return results, nil
 }
 
-// mergeDeps joins the Go and Java package graph and the JavaScript module
+// mergeDeps joins the graph of the Go and Java packages and the Rust
+// modules and the JavaScript module
 // graph into one dependency response. A node is a package name on one side
 // and a file path on the other, and no import crosses from one language to
 // the other; the union is re-analyzed so the depth, chains and coupling

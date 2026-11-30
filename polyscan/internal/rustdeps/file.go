@@ -1,6 +1,7 @@
-// Package rustdeps reads what the coupling analysis needs to tell the types
-// of a Rust tree from those of other crates: the names a file's use
-// declarations import, and the name of the crate a file belongs to.
+// Package rustdeps reads the crates, the modules and the paths of a Rust
+// tree. The coupling analysis uses the names a file's use declarations
+// import and the crate a file belongs to, which tell the types of the tree
+// from those of other crates. Build draws the module dependency graph.
 package rustdeps
 
 import (
@@ -55,17 +56,21 @@ func ParseUses(source []byte) (map[string][]string, error) {
 	uses := map[string][]string{}
 	engine.ForEachMatch(q, tree.RootNode(), source, func(match *sitter.QueryMatch) {
 		for _, capture := range match.Captures {
-			bind(capture.Node, "", source, uses)
+			bind(capture.Node, "", source, func(name, path string) {
+				if name != "" {
+					uses[name] = append(uses[name], path)
+				}
+			})
 		}
 	})
 	return uses, nil
 }
 
-// bind records the names one use tree imports below prefix.
-func bind(node *sitter.Node, prefix string, source []byte, uses map[string][]string) {
-	add := func(name, path string) {
-		uses[name] = append(uses[name], path)
-	}
+// bind calls add with each name one use tree imports below prefix and the
+// path the name comes from. A glob import and an import renamed to _ bind no
+// name, so their name is empty; the path of a glob is the module it draws
+// on.
+func bind(node *sitter.Node, prefix string, source []byte, add func(name, path string)) {
 	switch node.Type() {
 	case "identifier", "scoped_identifier":
 		path := join(prefix, text(node, source))
@@ -75,17 +80,26 @@ func bind(node *sitter.Node, prefix string, source []byte, uses map[string][]str
 			add(lastSegment(prefix), prefix)
 		}
 	case "use_as_clause":
-		if alias := text(node.ChildByFieldName("alias"), source); alias != "_" {
-			add(alias, join(prefix, text(node.ChildByFieldName("path"), source)))
+		alias := text(node.ChildByFieldName("alias"), source)
+		if alias == "_" {
+			alias = ""
+		}
+		add(alias, join(prefix, text(node.ChildByFieldName("path"), source)))
+	case "use_wildcard":
+		if module := strings.TrimSuffix(strings.TrimSuffix(text(node, source), "*"), "::"); module != "" {
+			prefix = join(prefix, module)
+		}
+		if prefix != "" {
+			add("", prefix)
 		}
 	case "scoped_use_list":
 		if path := node.ChildByFieldName("path"); path != nil {
 			prefix = join(prefix, text(path, source))
 		}
-		bind(node.ChildByFieldName("list"), prefix, source, uses)
+		bind(node.ChildByFieldName("list"), prefix, source, add)
 	case "use_list":
 		for i := 0; i < int(node.NamedChildCount()); i++ {
-			bind(node.NamedChild(i), prefix, source, uses)
+			bind(node.NamedChild(i), prefix, source, add)
 		}
 	}
 }
