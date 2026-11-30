@@ -149,6 +149,9 @@ type AnalyzeSummary struct {
 	TotalFiles    int `json:"total_files" yaml:"total_files"`
 	AnalyzedFiles int `json:"analyzed_files" yaml:"analyzed_files"`
 	SkippedFiles  int `json:"skipped_files" yaml:"skipped_files"`
+	// GeneratedFiles is the number of files left out because their leading
+	// comment declares them generated. TotalFiles does not count them.
+	GeneratedFiles int `json:"generated_files" yaml:"generated_files"`
 
 	// Analysis status
 	ComplexityEnabled bool `json:"complexity_enabled" yaml:"complexity_enabled"`

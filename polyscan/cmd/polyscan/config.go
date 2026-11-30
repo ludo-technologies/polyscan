@@ -11,9 +11,10 @@ import (
 // fileFlags are the flags that choose the configuration file and the files
 // analyzed.
 type fileFlags struct {
-	config       string
-	exclude      []string
-	includeTests bool
+	config           string
+	exclude          []string
+	includeTests     bool
+	includeGenerated bool
 }
 
 func (f *fileFlags) add(cmd *cobra.Command) {
@@ -26,11 +27,12 @@ func (f *fileFlags) add(cmd *cobra.Command) {
 			"one with a slash matches a path relative to the analyzed directory, with\n"+
 			"** for any number of segments (e.g. 'fixtures', 'src/generated/**')")
 	cmd.Flags().BoolVar(&f.includeTests, "include-tests", false, "Analyze test files and test code, which are left out by default")
+	cmd.Flags().BoolVar(&f.includeGenerated, "include-generated", false, "Analyze files with a generated-code header, which are left out by default")
 }
 
 // load loads the configuration for an analysis of target and lays the flags
-// over it: --exclude adds to the file's patterns, and --include-tests, when
-// given, replaces its setting.
+// over it: --exclude adds to the file's patterns, and --include-tests and
+// --include-generated, when given, replace their settings.
 func (f *fileFlags) load(cmd *cobra.Command, target string) (*config.Config, error) {
 	for _, pattern := range f.exclude {
 		if err := pathmatch.Validate(pattern); err != nil {
@@ -43,6 +45,7 @@ func (f *fileFlags) load(cmd *cobra.Command, target string) (*config.Config, err
 	}
 	cfg.Analysis.Exclude = append(cfg.Analysis.Exclude, f.exclude...)
 	override(cmd, "include-tests", &cfg.Analysis.IncludeTests, f.includeTests)
+	override(cmd, "include-generated", &cfg.Analysis.IncludeGenerated, f.includeGenerated)
 	return cfg, nil
 }
 

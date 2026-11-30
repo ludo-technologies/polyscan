@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ludo-technologies/polyscan/polyscan/internal/generated"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/pathmatch"
 )
@@ -50,11 +51,14 @@ type collectedFile struct {
 // to that directory, so a directory above the root cannot exclude the whole
 // tree; a directory that matches is not walked. Unless includeTests is set,
 // the files a language names as test files are left out under the same
-// relative-path rule. Walk and stat use the absolute path; the stored path
-// keeps the caller's spelling.
-func collectFiles(paths []string, exclude []string, includeTests bool) ([]collectedFile, error) {
+// relative-path rule. Unless includeGenerated is set, a file whose leading
+// comment carries a generated-code marker is left out as well, and its
+// stored path is returned in the second list. Walk and stat use the absolute
+// path; the stored path keeps the caller's spelling.
+func collectFiles(paths []string, exclude []string, includeTests, includeGenerated bool) ([]collectedFile, []string, error) {
 	seen := map[string]bool{}
 	var files []collectedFile
+	var generatedFiles []string
 	add := func(stored, abs, rel string) {
 		language, ok := lang.ByPath(abs)
 		if !ok || seen[abs] || pathmatch.Matches(rel, exclude) {
@@ -64,16 +68,24 @@ func collectFiles(paths []string, exclude []string, includeTests bool) ([]collec
 			return
 		}
 		seen[abs] = true
+		if !includeGenerated {
+			// A file that cannot be read stays in: the analysis reports it
+			// as skipped, with the reason.
+			if isGenerated, err := generated.File(abs); err == nil && isGenerated {
+				generatedFiles = append(generatedFiles, stored)
+				return
+			}
+		}
 		files = append(files, collectedFile{path: stored, abs: abs, rel: rel})
 	}
 	for _, p := range paths {
 		root, err := filepath.Abs(p)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		info, err := os.Stat(root)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if !info.IsDir() {
 			add(p, root, filepath.Base(p))
@@ -100,11 +112,12 @@ func collectFiles(paths []string, exclude []string, includeTests bool) ([]collec
 			return nil
 		})
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
-	return files, nil
+	sort.Strings(generatedFiles)
+	return files, generatedFiles, nil
 }
 
 func collectPaths(files []collectedFile) []string {

@@ -187,6 +187,9 @@ func (o checkOptions) run(paths []string, cfg *config.Config, w io.Writer) (int,
 	if err := o.checkDiagnostics(results.Files.Diagnostics, w, info); err != nil {
 		return 0, err
 	}
+	if count := len(results.Files.GeneratedFiles); count > 0 {
+		fmt.Fprintf(info, "%d generated file(s) left out (--include-generated checks them)\n", count)
+	}
 
 	issues := 0
 	if selection.Complexity {

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -67,6 +68,11 @@ tests/; Java *Test.java, *Tests.java, *TestCase.java, *IT.java, test/, tests/,
 javatests/ and androidTest/; JavaScript/TypeScript *.test.*, *.spec.* and
 __tests__/.
 
+A file that declares itself generated is left out as well unless
+--include-generated is given: one whose leading comment holds the line
+"// Code generated ... DO NOT EDIT." or the tag @generated. The report lists
+the files left out this way.
+
 Settings are read from the nearest ` + config.FileName + ` in the first path or a
 directory above it, or from the file given with --config. A flag takes
 precedence over the file, and --exclude adds to its patterns.
@@ -82,6 +88,7 @@ Examples:
   polyscan analyze --min-complexity 10 .    # List only functions at or above 10
   polyscan analyze --exclude 'src/generated/**' .  # Leave a directory out of every analysis
   polyscan analyze --include-tests .        # Analyze test files and test code too
+  polyscan analyze --include-generated .    # Analyze files with a generated-code header too
   polyscan analyze -c ci.polyscan.toml .    # Read the settings from ci.polyscan.toml`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -185,61 +192,78 @@ Examples:
 // whether that is fatal.
 func runAnalyses(paths []string, options analysis.Options, selection js.Selection, cfg *config.Config) (jsdomain.AnalysisResults, []error, error) {
 	options.IncludeTests = cfg.Analysis.IncludeTests
+	options.IncludeGenerated = cfg.Analysis.IncludeGenerated
 	options.ComplexityThresholds = analysis.ComplexityThresholds{
 		Low:    cfg.Complexity.LowThreshold,
 		Medium: cfg.Complexity.MediumThreshold,
 	}
 	var generic *analysis.Report
-	var err error
+	var generatedFiles []string
 	if options.Selected() {
-		generic, err = analysis.Analyze(paths, options, cfg.Analysis.Exclude)
-		if err != nil && !errors.Is(err, analysis.ErrNoFiles) {
+		report, err := analysis.Analyze(paths, options, cfg.Analysis.Exclude)
+		switch {
+		case err == nil:
+			generic = report
+		case !errors.Is(err, analysis.ErrNoFiles):
 			return jsdomain.AnalysisResults{}, nil, err
 		}
+		generatedFiles = report.Generated
 	}
 	var javascript *js.Result
 	var failures []error
 	if selection != (js.Selection{}) {
-		javascript, err = analyzeJavaScript(paths, selection, cfg)
+		var jsGenerated []string
+		var err error
+		javascript, jsGenerated, err = analyzeJavaScript(paths, selection, cfg)
 		if err != nil {
 			return jsdomain.AnalysisResults{}, nil, err
 		}
 		if javascript != nil {
 			failures = javascript.Failures()
 		}
+		generatedFiles = append(generatedFiles, jsGenerated...)
 	}
 	if generic == nil && javascript == nil {
+		if len(generatedFiles) > 0 {
+			return jsdomain.AnalysisResults{}, nil, fmt.Errorf(
+				"%w: %d with a generated-code header left out (--include-generated analyzes them)",
+				analysis.ErrNoFiles, len(generatedFiles))
+		}
 		return jsdomain.AnalysisResults{}, nil, analysis.ErrNoFiles
 	}
 	results, err := report.Combine(generic, javascript)
 	if err != nil {
 		return jsdomain.AnalysisResults{}, nil, err
 	}
+	sort.Strings(generatedFiles)
+	results.Files.GeneratedFiles = generatedFiles
 	return results, failures, nil
 }
 
 // analyzeJavaScript runs the selected jscan analyses over the JavaScript/
-// TypeScript files under paths, or returns nil when there are none. The
-// files are collected with jscan's own exclusion rules, with the configured
-// exclude patterns added.
-func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Config) (*js.Result, error) {
+// TypeScript files under paths, or returns a nil result when there are none.
+// The files are collected with jscan's own exclusion rules, with the
+// configured exclude patterns added. The second result lists the files left
+// out because they declare themselves generated; dead code detection still
+// reads their imports.
+func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Config) (*js.Result, []string, error) {
 	hasJS, err := js.ContainsFiles(paths)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !hasJS {
-		return nil, nil
+		return nil, nil, nil
 	}
 	jsConfig := js.Config(cfg.Complexity.LowThreshold, cfg.Complexity.MediumThreshold, cfg.Analysis.Exclude)
-	files, err := js.CollectFiles(paths, jsConfig, cfg.Analysis.IncludeTests)
+	files, generatedFiles, err := js.CollectFiles(paths, jsConfig, cfg.Analysis.IncludeTests, cfg.Analysis.IncludeGenerated)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(files) == 0 {
-		return nil, nil
+		return nil, generatedFiles, nil
 	}
 
-	return js.Run(context.Background(), files, jsConfig, selection), nil
+	return js.Run(context.Background(), files, generatedFiles, jsConfig, selection), generatedFiles, nil
 }
 
 // filterFunctions drops the listed functions below minComplexity. The summary

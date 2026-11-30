@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/ludo-technologies/polyscan/polyscan/internal/generated"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/analyzer"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/app"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/config"
@@ -104,21 +105,32 @@ func ContainsFiles(paths []string) (bool, error) {
 // CollectFiles collects the JavaScript/TypeScript files under each path,
 // honoring the configuration's include and exclude patterns. Test files, as
 // analyzer.IsTestFile names them, are left out unless includeTests is set.
-func CollectFiles(paths []string, cfg *config.Config, includeTests bool) ([]string, error) {
+// Unless includeGenerated is set, a file whose leading comment carries a
+// generated-code marker is left out as well and returned in the second list.
+func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGenerated bool) ([]string, []string, error) {
 	helper := app.NewFileHelper()
-	var files []string
+	var files, generatedFiles []string
 	for _, path := range paths {
 		pathFiles, err := helper.CollectJSFiles([]string{path}, cfg.Analysis.Recursive, cfg.Analysis.IncludePatterns, cfg.Analysis.ExcludePatterns)
 		if err != nil {
-			return nil, fmt.Errorf("failed to collect files from %s: %w", path, err)
+			return nil, nil, fmt.Errorf("failed to collect files from %s: %w", path, err)
 		}
 		for _, file := range pathFiles {
-			if includeTests || !analyzer.IsTestFile(file) {
-				files = append(files, file)
+			if !includeTests && analyzer.IsTestFile(file) {
+				continue
 			}
+			if !includeGenerated {
+				// A file that cannot be read stays in: the analysis reports
+				// it as skipped, with the reason.
+				if isGenerated, err := generated.File(file); err == nil && isGenerated {
+					generatedFiles = append(generatedFiles, file)
+					continue
+				}
+			}
+			files = append(files, file)
 		}
 	}
-	return files, nil
+	return files, generatedFiles, nil
 }
 
 // Run executes the selected analyses over files in parallel and collects
@@ -138,7 +150,12 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests bool) ([]stri
 // detection, CBO and dependency analysis run over the other files: test
 // functions share a skeleton by convention, and a test's classes and imports
 // describe the tests, not the modules under test.
-func Run(ctx context.Context, files []string, cfg *config.Config, selected Selection) *Result {
+//
+// referenceOnly names files outside the analysis, such as generated ones,
+// that may import the analyzed files. Dead code detection reads their
+// imports, so an export only they use is not reported as unused. Nothing is
+// reported in them and no other analysis reads them.
+func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config, selected Selection) *Result {
 	var sources []string
 	for _, file := range files {
 		if !analyzer.IsTestFile(file) {
@@ -150,11 +167,23 @@ func Run(ctx context.Context, files []string, cfg *config.Config, selected Selec
 	if !selected.Complexity && !selected.DeadCode {
 		files = sources
 	}
-	var snapshot *service.ProjectSnapshot
+	reference := map[string]bool{}
+	loaded := files
+	if selected.DeadCode {
+		for _, file := range referenceOnly {
+			reference[file] = true
+		}
+		loaded = append(append([]string{}, files...), referenceOnly...)
+	}
+	var full *service.ProjectSnapshot
 	if selected.count() > 1 || selected.Deps {
-		snapshot = service.BuildProjectSnapshot(ctx, files)
+		full = service.BuildProjectSnapshot(ctx, loaded)
 	} else {
-		snapshot = service.NewProjectSnapshot(files)
+		full = service.NewProjectSnapshot(loaded)
+	}
+	snapshot := full
+	if len(reference) > 0 {
+		snapshot = full.Subset(func(path string) bool { return !reference[path] })
 	}
 	sourceSnapshot := snapshot
 	if len(sources) != len(files) {
@@ -180,7 +209,9 @@ func Run(ctx context.Context, files []string, cfg *config.Config, selected Selec
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			resp, err := runDeadCode(ctx, snapshot, files, cfg)
+			req := DeadCodeRequest(loaded, cfg)
+			req.ReferenceOnly = reference
+			resp, err := service.AnalyzeDeadCodeSnapshot(ctx, full, req)
 			mu.Lock()
 			result.DeadCode, result.DeadCodeErr = resp, err
 			mu.Unlock()
@@ -238,11 +269,6 @@ func runComplexity(ctx context.Context, snapshot *service.ProjectSnapshot, files
 	}
 
 	return svc.AnalyzeSnapshot(ctx, snapshot, req)
-}
-
-// runDeadCode runs dead code analysis over the snapshot.
-func runDeadCode(ctx context.Context, snapshot *service.ProjectSnapshot, files []string, cfg *config.Config) (*domain.DeadCodeResponse, error) {
-	return service.AnalyzeDeadCodeSnapshot(ctx, snapshot, DeadCodeRequest(files, cfg))
 }
 
 // DeadCodeRequest builds the dead code request.
