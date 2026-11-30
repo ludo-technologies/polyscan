@@ -307,7 +307,7 @@ func analyzeDeps(report *Report, files []collectedFile) error {
 		warnings = append(warnings, builtWarnings...)
 		return graph.Merge(built)
 	}
-	if err := add(godeps.Build(paths[golang.Language], func(s string) string { return s })); err != nil {
+	if err := add(godeps.Build(paths[golang.Language])); err != nil {
 		return err
 	}
 	if err := add(javadeps.Build(paths[java.Language])); err != nil {
