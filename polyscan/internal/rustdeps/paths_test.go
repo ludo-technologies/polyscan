@@ -45,6 +45,7 @@ func TestParseFilePaths(t *testing.T) {
 		{"$crate", `macro_rules! m { () => { $crate::a::run() }; }`, []string{"crate::a::run"}},
 		{"inline module", `mod inner { use super::a::B; mod deep { use super::super::c::D; } }`,
 			[]string{"super::a::B in inner", "super::super::c::D in inner::deep"}},
+		{"raw identifier", `use crate::r#type::T; mod r#mod { use super::a::B; }`, []string{"crate::type::T", "super::a::B in mod"}},
 		{"visibility", `pub(in crate::a) struct S; pub(crate) fn f() {}`, nil},
 		{"test function", "#[test]\nfn t() { crate::a::run(); }", nil},
 		{"test module", "#[cfg(test)]\nmod tests { use crate::a::B; }", nil},

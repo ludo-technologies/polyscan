@@ -24,6 +24,10 @@ type File struct {
 	// Paths are the paths of the use declarations and the qualified paths
 	// of the code, in source order.
 	Paths []Path
+	// TestModules are the modules declared without a body under
+	// #[cfg(test)], such as mod fixtures;, each with the inline modules
+	// that enclose it. Their code lies in files of their own.
+	TestModules [][]string
 	// PublicTypes counts the structs, enums, unions and traits declared
 	// with a visibility, and PublicTraits the traits among them.
 	PublicTypes  int
@@ -59,7 +63,12 @@ type walker struct {
 	file   *File
 }
 
+// add records a path. A raw identifier names what it names without r#, so
+// crate::r#type leads to the module of type.rs.
 func (w *walker) add(segments, scope []string) {
+	for i, segment := range segments {
+		segments[i] = strings.TrimPrefix(segment, "r#")
+	}
 	w.file.Paths = append(w.file.Paths, Path{Segments: segments, Scope: scope})
 }
 
@@ -81,12 +90,13 @@ func (w *walker) walk(node *sitter.Node, scope []string) {
 		}
 		return
 	case "mod_item":
-		if w.inTest(node) {
-			return
-		}
-		if body := node.ChildByFieldName("body"); body != nil {
-			inner := append(scope[:len(scope):len(scope)], text(node.ChildByFieldName("name"), w.source))
+		inner := append(scope[:len(scope):len(scope)], strings.TrimPrefix(text(node.ChildByFieldName("name"), w.source), "r#"))
+		body := node.ChildByFieldName("body")
+		switch {
+		case !w.inTest(node) && body != nil:
 			w.walk(body, inner)
+		case w.inTest(node) && body == nil:
+			w.file.TestModules = append(w.file.TestModules, inner)
 		}
 		return
 	case "trait_item":

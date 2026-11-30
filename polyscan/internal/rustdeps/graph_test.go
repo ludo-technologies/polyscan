@@ -150,6 +150,19 @@ func TestBuildResolvesPaths(t *testing.T) {
 			"src/a.rs": "#[cfg(test)]\nmod tests { use crate::b::T; }\n#[test]\nfn t() { crate::b::run(); }",
 			"src/b.rs": "",
 		}, []string{}},
+		{"modules declared under cfg(test)", map[string]string{
+			"src/lib.rs":        "#[cfg(test)]\nmod fixtures;\nmod a;\nmod b;",
+			"src/fixtures.rs":   "use crate::a::T;",
+			"src/fixtures/x.rs": "use crate::b::T;",
+			"src/a.rs":          "#[cfg(test)]\nmod helpers;\nuse crate::fixtures::F;",
+			"src/a/helpers.rs":  "use crate::b::T;",
+			"src/b.rs":          "",
+		}, []string{}},
+		{"raw identifiers", map[string]string{
+			"src/lib.rs":  "mod r#type; mod a;",
+			"src/type.rs": "",
+			"src/a.rs":    "fn f() { crate::r#type::run(); }",
+		}, []string{"proxy::a -> proxy::type"}},
 		{"binaries under src/bin", map[string]string{
 			"src/lib.rs":         "pub mod a;",
 			"src/a.rs":           "",
@@ -177,11 +190,14 @@ func TestBuildResolvesPaths(t *testing.T) {
 func TestBuildJoinsTheCratesOfAWorkspace(t *testing.T) {
 	graph, edges, warnings := build(t, map[string]string{
 		"Cargo.toml":      "[workspace]\nmembers = [\"app\", \"lib\", \"other\"]\n",
-		"app/Cargo.toml":  "[package]\nname = \"app\"\n[dependencies]\nmy-lib = { path = \"../lib\" }\nrenamed = { package = \"other\", path = \"../other\" }\n",
-		"app/src/main.rs": "use my_lib::net::Socket; use my_lib::Config; use ::renamed::run; use other::run as plain;",
-		"lib/Cargo.toml":  "[package]\nname = \"my-lib\"\n",
-		"lib/src/lib.rs":  "pub mod net; pub struct Config;",
-		"lib/src/net.rs":  "use app::main; pub struct Socket;",
+		"app/Cargo.toml":  "[package]\nname = \"app\"\n[dependencies]\nmy-lib = { path = \"../lib\" }\nnamed-lib = { path = \"../named\" }\nrenamed = { package = \"other\", path = \"../other\" }\n",
+		"app/src/main.rs": "use my_lib::net::Socket; use my_lib::Config; use ::renamed::run; use other::run as plain; use engine::run as go; use named_lib::run as wrong;",
+		// The library of named-lib is called engine.
+		"named/Cargo.toml": "[package]\nname = \"named-lib\"\n[lib]\nname = \"engine\"\n",
+		"named/src/lib.rs": "pub fn run() {}",
+		"lib/Cargo.toml":   "[package]\nname = \"my-lib\"\n",
+		"lib/src/lib.rs":   "pub mod net; pub struct Config;",
+		"lib/src/net.rs":   "use app::main; pub struct Socket;",
 		// A custom library path makes core.rs the crate root.
 		"other/Cargo.toml":  "[package]\nname = \"other\"\n[lib]\npath = \"src/core.rs\"\n",
 		"other/src/core.rs": "pub fn run() {}",
@@ -189,12 +205,12 @@ func TestBuildJoinsTheCratesOfAWorkspace(t *testing.T) {
 	if len(warnings) != 0 {
 		t.Errorf("unexpected warnings: %v", warnings)
 	}
-	if got, want := graph.NodeIDs(), []string{"rust:app", "rust:my_lib", "rust:my_lib::net", "rust:other"}; !reflect.DeepEqual(got, want) {
+	if got, want := graph.NodeIDs(), []string{"rust:app", "rust:engine", "rust:my_lib", "rust:my_lib::net", "rust:other"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("nodes = %v, want %v", got, want)
 	}
 	// other::run names a crate the app does not declare under that name,
 	// and my-lib does not declare app at all.
-	want := []string{"app -> my_lib", "app -> my_lib::net", "app -> other"}
+	want := []string{"app -> engine", "app -> my_lib", "app -> my_lib::net", "app -> other"}
 	if !reflect.DeepEqual(edges, want) {
 		t.Errorf("edges = %v, want %v", edges, want)
 	}

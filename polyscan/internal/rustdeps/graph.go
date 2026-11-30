@@ -36,6 +36,7 @@ type module struct {
 // of the tree is known.
 type sourceFile struct {
 	*File
+	path string
 	// module is the module path of the file inside its crate, empty for
 	// the crate root.
 	module []string
@@ -50,6 +51,22 @@ type sourceFile struct {
 type treeCrate struct {
 	*Crate
 	modules map[string]*module
+	// files are the files of the crate with their paths, in path order.
+	files []*sourceFile
+	// testModules holds the module paths declared under #[cfg(test)],
+	// joined by ::.
+	testModules map[string]bool
+}
+
+// isTest reports whether a module path lies in a module that is declared
+// under #[cfg(test)].
+func (c *treeCrate) isTest(module []string) bool {
+	for i := 1; i <= len(module); i++ {
+		if c.testModules[strings.Join(module[:i], "::")] {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *treeCrate) node(name string, path string) *module {
@@ -72,7 +89,8 @@ func (c *treeCrate) node(name string, path string) *module {
 // are the module config. src/lib.rs, src/main.rs and a file under src that
 // the Cargo.toml names as the path of the library or of a binary are the
 // crate root. The other binaries under src/bin make one module, bin. A file outside src, such
-// as an example, a benchmark or a build script, is left out. A file with no
+// as an example, a benchmark or a build script, is left out, and so are the
+// files of a module that is declared under #[cfg(test)]. A file with no
 // package above it is left out with one warning per directory, and so are
 // the crates that share one name.
 //
@@ -136,24 +154,37 @@ func Build(files []string) (*domain.DependencyGraph, []string) {
 
 		crate, ok := crates[manifest.Dir]
 		if !ok {
-			crate = &treeCrate{Crate: manifest, modules: map[string]*module{}}
+			crate = &treeCrate{Crate: manifest, modules: map[string]*module{}, testModules: map[string]bool{}}
 			crates[manifest.Dir] = crate
 			// The root is a node even when no file of it was given, since
 			// the paths of other crates lead to it.
 			crate.node("", ancestor(path, len(parts)))
 		}
-		file := &sourceFile{File: parsed, module: modulePath(parts), binary: len(parts) > 1 && parts[0] == "bin"}
+		file := &sourceFile{File: parsed, path: ancestor(path, len(parts)-1), module: modulePath(parts), binary: len(parts) > 1 && parts[0] == "bin"}
 		if slices.Contains(manifest.Roots, relative) {
 			file.module, file.binary = nil, false
 		}
-		name := ""
-		if len(file.module) > 0 {
-			name = file.module[0]
+		crate.files = append(crate.files, file)
+		for _, declared := range parsed.TestModules {
+			crate.testModules[strings.Join(append(slices.Clone(file.module), declared...), "::")] = true
 		}
-		// The paths are sorted, so config.rs comes before the files of
-		// the directory config and names the module that has both.
-		m := crate.node(name, ancestor(path, len(parts)-1))
-		m.files = append(m.files, file)
+	}
+	// A module declared under #[cfg(test)] is test code wherever its files
+	// lie, which is known only once the file that declares it was read.
+	for _, crate := range crates {
+		for _, file := range crate.files {
+			if crate.isTest(file.module) {
+				continue
+			}
+			name := ""
+			if len(file.module) > 0 {
+				name = file.module[0]
+			}
+			// The paths are sorted, so config.rs comes before the files
+			// of the directory config and names the module that has both.
+			m := crate.node(name, file.path)
+			m.files = append(m.files, file)
+		}
 	}
 
 	byName := map[string][]*treeCrate{}
@@ -303,12 +334,24 @@ func resolve(path Path, file *sourceFile, own *treeCrate, byPackage map[string]*
 
 // named returns the crate of the tree that a file of own reaches by name:
 // own itself by its library name, or a dependency its Cargo.toml declares.
+// The code names a dependency by its key when the key renames the package,
+// and otherwise by the library name of the dependency.
 func named(name string, own *treeCrate, byPackage map[string]*treeCrate) *treeCrate {
 	if name == own.Name {
 		return own
 	}
-	if pkg, ok := own.Dependencies[name]; ok {
-		return byPackage[pkg]
+	for key, pkg := range own.Dependencies {
+		crate := byPackage[pkg]
+		if crate == nil {
+			continue
+		}
+		used := crate.Name
+		if key != strings.ReplaceAll(pkg, "-", "_") {
+			used = key
+		}
+		if used == name {
+			return crate
+		}
 	}
 	return nil
 }
