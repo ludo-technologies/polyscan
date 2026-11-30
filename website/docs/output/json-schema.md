@@ -168,7 +168,7 @@ For Go, Rust, C++ and Java, `risk_level` is derived from the complexity with fla
 
 The short-circuit operators of one returned expression are collapsed the same way, so `return a && b && c && d` counts as a single decision point for `risk_level`. The operands of a boolean predicate decide the value the function hands back rather than the path it takes to its one exit. Operators in a condition, in an assignment, and in a returned expression that holds a branch of another kind, such as a ternary or a closure that branches, are counted one by one. Each value of a multi-value Go return is an expression of its own, and the statements inside a closure or lambda body belong to the function that holds it, not to the expression the closure sits in, so only what the closure itself returns is collapsed with it. A Rust function returns the tail expression of its body, and a closure its tail or its whole expression body, while the tail of an inner block is not a return. Here too the reported `complexity` is never changed.
 
-File paths for JavaScript/TypeScript are reported exactly as polyscan resolved them, which means they are absolute when you passed an absolute path and relative when you passed a relative one. Go, Rust, C++ and Java paths are shortened to be relative to the working directory when the file lies under it.
+File paths are reported in the form of the path you passed, for every language. They are absolute when you passed an absolute path and relative when you passed a relative one. A package node of the dependency graph reports the directory of the package in the same form.
 
 `by_directory` groups the reported functions by the directory they live in, always present and empty when nothing was reported:
 

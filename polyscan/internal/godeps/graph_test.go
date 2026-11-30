@@ -28,10 +28,8 @@ func fixtureFiles(t *testing.T) []string {
 	return kept
 }
 
-func identity(path string) string { return path }
-
 func TestBuildFixture(t *testing.T) {
-	graph, warnings := Build(fixtureFiles(t), identity)
+	graph, warnings := Build(fixtureFiles(t))
 	if len(warnings) != 0 {
 		t.Errorf("unexpected warnings: %v", warnings)
 	}
@@ -80,8 +78,24 @@ func TestBuildFixture(t *testing.T) {
 	if app.Abstractness != 0 {
 		t.Errorf("app abstractness = %v, want 0", app.Abstractness)
 	}
-	if want := filepath.Join("godeps", "model"); !strings.HasSuffix(model.FilePath, want) {
-		t.Errorf("model file path = %q, want a path ending in %q", model.FilePath, want)
+}
+
+// A package directory is reported in the form of the file paths given, so a
+// relative path stays relative and an absolute one stays absolute.
+func TestBuildKeepsGivenPathForm(t *testing.T) {
+	relative := filepath.Join(fixture, "model")
+	absolute, err := filepath.Abs(relative)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{relative, absolute} {
+		graph, warnings := Build([]string{filepath.Join(dir, "model.go")})
+		if len(warnings) != 0 {
+			t.Errorf("unexpected warnings: %v", warnings)
+		}
+		if got := graph.GetNode("example.com/godeps/model").FilePath; got != dir {
+			t.Errorf("model file path = %q, want %q", got, dir)
+		}
 	}
 }
 
@@ -98,7 +112,7 @@ func TestBuildOutsideModule(t *testing.T) {
 		filepath.Join(dir, "a", "b.go"),
 		filepath.Join(dir, "broken", "broken.go"),
 		filepath.Join(dir, "broken", "bad.go"),
-	}, identity)
+	})
 
 	if want := []string{"example.com/broken"}; !reflect.DeepEqual(graph.NodeIDs(), want) {
 		t.Errorf("nodes = %v, want %v", graph.NodeIDs(), want)
@@ -115,7 +129,7 @@ func TestBuildOutsideModule(t *testing.T) {
 }
 
 func TestAnalyzeFixture(t *testing.T) {
-	graph, _ := Build(fixtureFiles(t), identity)
+	graph, _ := Build(fixtureFiles(t))
 	response, err := service.AnalyzeDependencies(graph, nil, nil)
 	if err != nil {
 		t.Fatal(err)
