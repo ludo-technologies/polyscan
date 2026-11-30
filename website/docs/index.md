@@ -38,7 +38,7 @@ npx polyscan analyze .
 
 ## What polyscan measures
 
-polyscan looks at your code from five angles. Each one contributes a category score, and the analyzed categories combine into a single health score. Complexity and duplicate code cover every supported language; dead code runs for JavaScript and TypeScript, dependencies for Go, Java, JavaScript and TypeScript, and class design for Go, Rust, Java, JavaScript and TypeScript, and a dimension a language does not have is left out of the score rather than counted as clean. The [health score page](output/health-score.md) explains exactly how the arithmetic works.
+polyscan looks at your code from five angles. Each one contributes a category score, and the analyzed categories combine into a single health score. Complexity and duplicate code cover every supported language; dead code runs for JavaScript and TypeScript, dependencies for Go, Rust, Java, JavaScript and TypeScript, and class design for Go, Rust, Java, JavaScript and TypeScript, and a dimension a language does not have is left out of the score rather than counted as clean. The [health score page](output/health-score.md) explains exactly how the arithmetic works.
 
 <div class="grid cards" markdown>
 
@@ -66,7 +66,7 @@ polyscan looks at your code from five angles. Each one contributes a category sc
 
     [Read more](cli/analyze.md#dead-code)
 
--   :material-graph-outline: **Dependencies** <small>Go, Java, JS/TS</small>
+-   :material-graph-outline: **Dependencies** <small>Go, Rust, Java, JS/TS</small>
 
     ---
 
