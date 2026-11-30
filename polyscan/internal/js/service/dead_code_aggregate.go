@@ -198,6 +198,9 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 		if moduleInfo != nil {
 			allModuleInfos[filePath] = moduleInfo
 		}
+		if req.ReferenceOnly[filePath] {
+			continue
+		}
 
 		fileFunctions := []domain.FunctionDeadCode{}
 		var fileLevelFindings []domain.DeadCodeFinding
@@ -346,6 +349,16 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 		unusedExports = analyzer.DetectUnusedExports(allModuleInfos, graph)
 		orphanFindings = analyzer.DetectOrphanFiles(allModuleInfos, graph)
 	}
+	reported := func(findings []*analyzer.DeadCodeFinding) []*analyzer.DeadCodeFinding {
+		kept := findings[:0:0]
+		for _, finding := range findings {
+			if !req.ReferenceOnly[finding.FilePath] {
+				kept = append(kept, finding)
+			}
+		}
+		return kept
+	}
+	unusedFuncFindings, unusedExports, orphanFindings = reported(unusedFuncFindings), reported(unusedExports), reported(orphanFindings)
 
 	for _, finding := range unusedFuncFindings {
 		select {
@@ -465,7 +478,7 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 	}
 
 	summary := domain.DeadCodeSummary{
-		TotalFiles:             len(paths),
+		TotalFiles:             len(paths) - len(req.ReferenceOnly),
 		TotalFunctions:         totalFunctions,
 		TotalFindings:          totalFindings,
 		FilesWithDeadCode:      len(files),
@@ -494,7 +507,7 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 			"min_severity":   minSeverity,
 			"sort_by":        sortBy,
 			"cross_file":     true,
-			"files_analyzed": len(paths),
+			"files_analyzed": summary.TotalFiles,
 		},
 	}, nil
 }

@@ -61,6 +61,9 @@ type Analysis struct {
 	Exclude []string `toml:"exclude"`
 	// IncludeTests keeps test files and test code in the analysis.
 	IncludeTests bool `toml:"include_tests"`
+	// IncludeGenerated keeps the files that declare themselves generated in
+	// their leading comment.
+	IncludeGenerated bool `toml:"include_generated"`
 }
 
 // Complexity sets the risk bands of cyclomatic complexity for every

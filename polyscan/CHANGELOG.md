@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A file that declares itself generated is left out of every analysis, in every language. A file counts when the comments before its first line of code hold the line `// Code generated ... DO NOT EDIT.`, which is the Go convention, or the tag `@generated`, which prost-build, tonic, Relay and many other generators write. The score summary gives the number of files left out, the text and HTML reports list them, and the JSON report lists them in `generated_files` and counts them in `generated_files` of the summary. The new `--include-generated` flag of `analyze` and `check` and the new `analysis.include_generated` setting analyze them as before. The JavaScript/TypeScript dead code analysis still reads the imports of these files, so an export that only a generated file imports is not reported as unused. Before, generated code entered every population, so its functions, clones and types moved the health score of the hand-written code. Projects with generated files get different scores (#220)
+
 ### Fixed
 
 - The JavaScript/TypeScript `unused_exported_function`, `unused_export` and `orphan_file` checks do not run while a file of the run cannot be read or parsed, because the imports of that file are unknown. The score summary, the text report and the HTML report say so, and the JSON report sets `cross_file_checks_skipped` in the dead code summary and `dead_code_cross_file_checks_skipped` in the run summary. Before, the exports such a file imported or re-exported were reported as unused, and a barrel that failed to parse made most of the public API look unused (#219)

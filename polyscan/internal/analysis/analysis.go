@@ -40,6 +40,9 @@ type Options struct {
 	// dropped from the complexity report as they are from every other
 	// analysis.
 	IncludeTests bool
+	// IncludeGenerated keeps the files that declare themselves generated in
+	// their leading comment. By default they are not collected.
+	IncludeGenerated bool
 	// ComplexityThresholds bands the risk level of each function. The
 	// complexity analysis requires them.
 	ComplexityThresholds ComplexityThresholds
@@ -148,6 +151,9 @@ type Report struct {
 	Warnings []string `json:"warnings,omitempty"`
 	// Diagnostics say, per skipped file, why it was skipped.
 	Diagnostics []jsdomain.AnalysisDiagnostic `json:"diagnostics,omitempty"`
+	// Generated lists the files left out because their leading comment
+	// declares them generated. They are not counted in Files.
+	Generated []string `json:"generated,omitempty"`
 }
 
 // ErrNoFiles reports that the paths hold no file of any language the
@@ -159,7 +165,8 @@ var ErrNoFiles = errors.New("no supported source files found")
 // selected analyses on it. A file that cannot be read is skipped and
 // reported in Errors, a file with a syntax error is analyzed without the
 // functions that contain it and reported in Warnings, and finding no
-// supported file at all is ErrNoFiles. Every file is read and parsed
+// supported file at all is ErrNoFiles, returned with a report that holds
+// only Generated. Every file is read and parsed
 // whichever analyses were selected, so the accounting, and with it the
 // parse-error penalty, is the same for every selection; the dependency
 // analysis reads its files again and reports the ones it leaves out in
@@ -169,15 +176,15 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 	if options.Complexity && (thresholds.Low < 1 || thresholds.Medium <= thresholds.Low) {
 		return nil, fmt.Errorf("invalid complexity thresholds: low %d, medium %d", thresholds.Low, thresholds.Medium)
 	}
-	files, err := collectFiles(paths, exclude, options.IncludeTests)
+	files, generatedFiles, err := collectFiles(paths, exclude, options.IncludeTests, options.IncludeGenerated)
 	if err != nil {
 		return nil, err
 	}
 	if len(files) == 0 {
-		return nil, ErrNoFiles
+		return &Report{Generated: generatedFiles}, ErrNoFiles
 	}
 
-	report := &Report{Files: Files{Total: len(files)}, FileLines: map[string]int{}}
+	report := &Report{Files: Files{Total: len(files)}, Generated: generatedFiles, FileLines: map[string]int{}}
 	if options.Deps {
 		if err := analyzeDeps(report, files); err != nil {
 			return nil, err

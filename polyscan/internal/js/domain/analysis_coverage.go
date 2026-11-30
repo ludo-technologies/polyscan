@@ -37,12 +37,15 @@ func DiagnosticMessages(diagnostics []AnalysisDiagnostic) []string {
 // AnalysisCoverage counts the files a run covered, kept apart from any one
 // analysis: every analysis silently excludes the files it cannot read or
 // parse, so the health score charges them separately whichever dimensions
-// ran, and Diagnostics says per skipped file why.
+// ran, and Diagnostics says per skipped file why. GeneratedFiles lists the
+// files left out before any analysis because their leading comment declares
+// them generated; the counts do not include them.
 type AnalysisCoverage struct {
-	TotalFiles    int
-	AnalyzedFiles int
-	SkippedFiles  int
-	Diagnostics   []AnalysisDiagnostic
+	TotalFiles     int
+	AnalyzedFiles  int
+	SkippedFiles   int
+	Diagnostics    []AnalysisDiagnostic
+	GeneratedFiles []string
 }
 
 // Add folds another run's coverage into this one, as when the generic engine

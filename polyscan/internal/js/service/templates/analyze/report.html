@@ -25,7 +25,7 @@
     {{end}}
     <div class="meta">
       <span>{{.GeneratedAt.Format "2006-01-02 15:04"}}</span>
-      <span>{{if .SkippedFiles}}<span class="bad">{{.Summary.AnalyzedFiles}} of {{.Summary.TotalFiles}} files analyzed, {{.SkippedFiles}} skipped</span>{{else}}{{.Summary.TotalFiles}} files{{end}} in {{.Duration}}ms</span>
+      <span>{{if .SkippedFiles}}<span class="bad">{{.Summary.AnalyzedFiles}} of {{.Summary.TotalFiles}} files analyzed, {{.SkippedFiles}} skipped</span>{{else}}{{.Summary.TotalFiles}} files{{end}}{{if .GeneratedFiles}}, {{len .GeneratedFiles}} generated left out{{end}} in {{.Duration}}ms</span>
     </div>
   </div>
 </header>
@@ -156,6 +156,20 @@
     </div>
     {{end}}
   </div>
+  {{end}}
+
+  {{if .GeneratedFiles}}
+  <details class="card">
+    <summary><h2>Generated files</h2><span class="muted small">{{.GeneratedNote}}</span></summary>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <tbody>
+          {{range .GeneratedFiles}}<tr><td class="mono">{{.}}</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </details>
   {{end}}
 </section>
 

@@ -62,6 +62,7 @@ polyscan check -c ci.polyscan.toml .            # Read the thresholds from a nam
 | `--config` | `-c` | | The `.polyscan.toml` file to read. Skips discovery. The file must exist |
 | `--exclude` | | | Files and directories to leave out, as on [`analyze`](analyze.md) |
 | `--include-tests` | | `false` | Analyze test files and test code, as on [`analyze`](analyze.md) |
+| `--include-generated` | | `false` | Check files with a generated-code header, as on [`analyze`](analyze.md) |
 
 ## Output
 

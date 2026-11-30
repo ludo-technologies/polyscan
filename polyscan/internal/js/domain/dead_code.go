@@ -29,6 +29,12 @@ type DeadCodeRequest struct {
 	// Input files or directories to analyze
 	Paths []string
 
+	// ReferenceOnly names the files among Paths that are read for their
+	// imports alone, such as generated files left out of the analysis. They
+	// keep the exports and files they import in use; nothing is reported in
+	// them and the summary does not count them.
+	ReferenceOnly map[string]bool
+
 	// Output configuration
 	OutputFormat OutputFormat
 	OutputWriter io.Writer

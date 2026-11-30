@@ -125,7 +125,10 @@ type AnalyzeResponseJSON struct {
 	// Diagnostics lists, per file the run could not read or parse, why. It
 	// describes the whole run, whichever analyses were selected.
 	Diagnostics []domain.AnalysisDiagnostic `json:"diagnostics,omitempty"`
-	Summary     *domain.AnalyzeSummary      `json:"summary,omitempty"`
+	// GeneratedFiles lists the files left out of every analysis because
+	// their leading comment declares them generated.
+	GeneratedFiles []string               `json:"generated_files,omitempty"`
+	Summary        *domain.AnalyzeSummary `json:"summary,omitempty"`
 }
 
 // newComplexityResponseJSON is the single place the complexity payload is
@@ -151,13 +154,14 @@ func newAnalyzeResponseJSON(
 	now time.Time,
 ) AnalyzeResponseJSON {
 	response := AnalyzeResponseJSON{
-		SchemaVersion: domain.AnalyzeSchemaVersion,
-		Version:       version.Version,
-		GeneratedAt:   now.Format(time.RFC3339),
-		DurationMs:    duration.Milliseconds(),
-		ModuleQuality: BuildModuleQuality(results.Complexity, results.DeadCode, results.Deps),
-		Diagnostics:   results.Files.Diagnostics,
-		Summary:       BuildAnalyzeSummary(results),
+		SchemaVersion:  domain.AnalyzeSchemaVersion,
+		Version:        version.Version,
+		GeneratedAt:    now.Format(time.RFC3339),
+		DurationMs:     duration.Milliseconds(),
+		ModuleQuality:  BuildModuleQuality(results.Complexity, results.DeadCode, results.Deps),
+		Diagnostics:    results.Files.Diagnostics,
+		GeneratedFiles: results.Files.GeneratedFiles,
+		Summary:        BuildAnalyzeSummary(results),
 	}
 
 	if results.Complexity != nil {
@@ -293,9 +297,10 @@ func (f *OutputFormatterImpl) writeDeadCodeJSON(response *domain.DeadCodeRespons
 // so the parse-error penalty charges unparsable files whichever analyses ran.
 func BuildAnalyzeSummary(results domain.AnalysisResults) *domain.AnalyzeSummary {
 	summary := &domain.AnalyzeSummary{
-		TotalFiles:    results.Files.TotalFiles,
-		AnalyzedFiles: results.Files.AnalyzedFiles,
-		SkippedFiles:  results.Files.SkippedFiles,
+		TotalFiles:     results.Files.TotalFiles,
+		AnalyzedFiles:  results.Files.AnalyzedFiles,
+		SkippedFiles:   results.Files.SkippedFiles,
+		GeneratedFiles: len(results.Files.GeneratedFiles),
 	}
 
 	if results.Complexity != nil {
@@ -380,6 +385,12 @@ func FormatProjectScale(summary *domain.AnalyzeSummary) string {
 // a skipped file reports no unused exports and no orphan files.
 const crossFileChecksSkippedNote = "Unused exports and orphan files were not checked, because the imports of a skipped file are unknown"
 
+// generatedFilesNote says, in every output format, how many files were left
+// out for declaring themselves generated.
+func generatedFilesNote(count int) string {
+	return fmt.Sprintf("%s left out of every analysis", pluralize(count, "generated file", "generated files"))
+}
+
 // FormatCLISummary formats an AnalyzeSummary as a compact CLI string (pyscn-style).
 // skipped names the files no analysis could use; the summary carries their count,
 // but a count alone says the report is incomplete without saying what to fix.
@@ -395,6 +406,9 @@ func FormatCLISummary(summary *domain.AnalyzeSummary, duration time.Duration, di
 		for _, diagnostic := range diagnostics {
 			fmt.Fprintf(w, "    %s\n", diagnostic)
 		}
+	}
+	if summary.GeneratedFiles > 0 {
+		fmt.Fprintf(w, "%s\n", generatedFilesNote(summary.GeneratedFiles))
 	}
 	if summary.DeadCodeCrossFileChecksSkipped {
 		fmt.Fprintf(w, "⚠️  %s\n", crossFileChecksSkippedNote)
@@ -710,6 +724,12 @@ func (f *OutputFormatterImpl) writeAnalyzeText(
 	if summary.SkippedFiles > 0 {
 		fmt.Fprintf(writer, "%d of %d files skipped (parse errors) - excluded from every score below\n",
 			summary.SkippedFiles, summary.TotalFiles)
+	}
+	if summary.GeneratedFiles > 0 {
+		fmt.Fprintf(writer, "%s:\n", generatedFilesNote(summary.GeneratedFiles))
+		for _, file := range results.Files.GeneratedFiles {
+			fmt.Fprintf(writer, "  %s\n", file)
+		}
 	}
 	fmt.Fprintf(writer, "\n")
 	// Only the dimensions that ran are listed: the others are left out of

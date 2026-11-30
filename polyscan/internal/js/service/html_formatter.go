@@ -131,6 +131,8 @@ type analyzeReportView struct {
 
 	ProjectScale    string
 	SkippedFiles    int
+	GeneratedFiles  []string
+	GeneratedNote   string
 	ShowFunctions   bool
 	ShowDeadColumn  bool
 	ShowCloneColumn bool
@@ -274,6 +276,8 @@ func buildAnalyzeReportView(
 		RingOffset:      reportScoreRingCircumf * (1 - float64(clampScore(summary.HealthScore))/100),
 		ProjectScale:    FormatProjectScale(summary),
 		SkippedFiles:    summary.SkippedFiles,
+		GeneratedFiles:  results.Files.GeneratedFiles,
+		GeneratedNote:   generatedFilesNote(summary.GeneratedFiles),
 		ShowFunctions:   reportHasFunctions(summary, results.Complexity, moduleQuality),
 		ShowDeadColumn:  summary.DeadCodeEnabled,
 		ShowCloneColumn: summary.CloneEnabled,
