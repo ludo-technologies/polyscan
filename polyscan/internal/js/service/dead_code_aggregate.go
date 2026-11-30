@@ -507,7 +507,7 @@ func aggregateDeadCodeScans(ctx context.Context, scanned []fileAnalysis[*scanned
 			"min_severity":   minSeverity,
 			"sort_by":        sortBy,
 			"cross_file":     true,
-			"files_analyzed": len(paths),
+			"files_analyzed": summary.TotalFiles,
 		},
 	}, nil
 }
