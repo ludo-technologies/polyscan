@@ -174,7 +174,8 @@ func (o checkOptions) run(paths []string, cfg *config.Config, w io.Writer) (int,
 	}
 	fmt.Fprintf(info, "Running quality check (%s)...\n", strings.Join(o.selected, ", "))
 
-	results, failures, err := runAnalyses(paths, options, selection, cfg, w)
+	// The status line informs without failing, so quiet mode leaves it out.
+	results, failures, err := runAnalyses(paths, options, selection, cfg, info)
 	if err != nil {
 		return 0, err
 	}

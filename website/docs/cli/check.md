@@ -77,7 +77,7 @@ circular dependency: src/a.js -> src/b.js
 Error: found 3 quality issue(s)
 ```
 
-While the analysis runs on a terminal, `check` shows the same status line as [`analyze`](analyze.md#output-behavior) and erases it before the findings. It shows no status line when standard error is a pipe or a file.
+While the analysis runs on a terminal, `check` shows the same status line as [`analyze`](analyze.md#output-behavior) and erases it before the findings. It shows no status line when standard error is a pipe or a file, or when `--quiet` is set.
 
 ## Configuration
 
