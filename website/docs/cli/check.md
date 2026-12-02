@@ -77,6 +77,8 @@ circular dependency: src/a.js -> src/b.js
 Error: found 3 quality issue(s)
 ```
 
+While the analysis runs on a terminal, `check` shows the same status line as [`analyze`](analyze.md#output-behavior) and erases it before the findings. It shows no status line when standard error is a pipe or a file.
+
 ## Configuration
 
 `check` finds `.polyscan.toml` the same way as `analyze`: the nearest file in the first path or a directory above it, or the file named with `--config`. The `[check]` section sets the default of each threshold flag: `max_complexity`, `max_cycles`, `allow_dead_code`, `allow_circular_deps` and `allow_parse_errors`. A flag you give on the command line takes precedence. The `complexity` and `analysis` sections apply as well. See the [reference](../configuration/reference.md#check).
