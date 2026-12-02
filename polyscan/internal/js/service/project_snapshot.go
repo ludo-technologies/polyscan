@@ -210,6 +210,13 @@ func (f *ProjectFile) load() {
 		f.ReadErr = err
 		return
 	}
+	if parser.IsAstroFile(f.Path) {
+		// Only the component script is JavaScript.
+		if content, err = parser.AstroFrontmatter(content); err != nil {
+			f.ParseErr = err
+			return
+		}
+	}
 	f.Content = content
 
 	ast, err := parser.ParseForLanguage(f.Path, content)

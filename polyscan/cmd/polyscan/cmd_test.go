@@ -1139,3 +1139,55 @@ func TestAnalyzeShowsNoProgressOffATerminal(t *testing.T) {
 		t.Errorf("progress line written to a file: %q", written)
 	}
 }
+
+func TestAnalyzeReadsAstroComponents(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		// The component script returns and awaits at the top level, as Astro allows.
+		"site/src/components/Card.astro": "---\r\nimport { CARD, label } from '../lib/styles';\r\nif (!Astro.props.id) return Astro.redirect('/');\r\nconst data = await fetch('/x');\r\n---\r\n<p class={CARD}>{label()}</p>\n",
+		"site/src/layouts/Plain.astro":   "<slot />\n",
+		"site/src/lib/styles.ts":         "export const CARD = 'card';\nexport function label() { return 'card'; }\nexport const genuinelyUnused = '';\n",
+		"site/src/pages/api/ping.ts":     "export const prerender = false;\nexport const GET = () => new Response('ok');\nexport const endpointExtra = '';\n",
+		"site/src/middleware.ts":         "export const onRequest = (ctx, next) => next();\n",
+		"site/src/content.config.ts":     "export const collections = {};\n",
+		"other/src/middleware.ts":        "export const onRequest = () => 'not Astro';\n",
+	})
+	out, err := run(t, "analyze", "--select", "deadcode", "--format", "json", dir)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, used := range []string{"CARD", "label", "prerender", "GET", "collections"} {
+		if strings.Contains(out, "'"+used+"' is not imported") {
+			t.Errorf("%s is reported as unused", used)
+		}
+	}
+	// onRequest is read by Astro in site and by nothing in other.
+	for _, unused := range []string{"genuinelyUnused", "endpointExtra", "onRequest"} {
+		if got := strings.Count(out, "'"+unused+"' is not imported"); got != 1 {
+			t.Errorf("%s is reported %d times, want 1", unused, got)
+		}
+	}
+	if strings.Contains(out, ".astro") {
+		t.Errorf("the report names an Astro component:\n%s", out)
+	}
+
+	excluded, err := run(t, "analyze", "--select", "deadcode", "--format", "json", "--exclude", "site/src/components", dir)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, excluded)
+	}
+	if !strings.Contains(excluded, "'CARD' is not imported") {
+		t.Error("an excluded component still counts as a use of CARD")
+	}
+
+	// A component script that cannot be read as one leaves its imports
+	// unknown, so the cross-file checks do not run.
+	if err := os.WriteFile(filepath.Join(dir, "site/src/components/Broken.astro"), []byte("---\nimport { x } from './x';\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	broken, err := run(t, "analyze", "--select", "deadcode", "--format", "json", dir)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, broken)
+	}
+	if strings.Contains(broken, "is not imported") || !strings.Contains(broken, `"cross_file_checks_skipped": true`) {
+		t.Errorf("the cross-file checks ran with an unreadable component:\n%s", broken)
+	}
+}

@@ -268,7 +268,12 @@ func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Confi
 		return nil, generatedFiles, nil
 	}
 
-	return js.Run(context.Background(), files, generatedFiles, jsConfig, selection, reporter), generatedFiles, nil
+	astroFiles, err := js.CollectAstroFiles(paths, jsConfig)
+	if err != nil {
+		return nil, nil, err
+	}
+	referenceOnly := append(astroFiles, generatedFiles...)
+	return js.Run(context.Background(), files, referenceOnly, jsConfig, selection, reporter), generatedFiles, nil
 }
 
 // filterFunctions drops the listed functions below minComplexity. The summary

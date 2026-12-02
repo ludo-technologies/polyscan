@@ -32,6 +32,10 @@ No. It parses the source with tree-sitter and never invokes `tsc`, `go build`, `
 
 It does not read `tsconfig.json`, but it resolves imports that start with `@/` or `~/`. An import written `@/lib/util` resolves to the analyzed file whose path ends with `lib/util.ts`, and the nearest one when several match. Other alias prefixes are treated as packages. When an import cannot be resolved, the dependency analysis reports how many were left out. See [the TypeScript guide](guides/typescript-projects.md#path-aliases-are-resolved-by-file-path).
 
+### Does polyscan support Astro components?
+
+Partly. polyscan does not measure `.astro` files, but the dead code analysis reads the imports of each component script, so an export that only a component imports is not reported as unused. See [the TypeScript guide](guides/typescript-projects.md#astro).
+
 ### Does polyscan support Vue single-file components?
 
 Not yet. `.vue` files are not collected, so the `<script>` block inside them is never analyzed. The `.ts` and `.js` files in a Vue or Nuxt project are analyzed normally.
