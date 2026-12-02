@@ -134,6 +134,14 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 	return files, generatedFiles, nil
 }
 
+// CollectAstroFiles collects the Astro components under paths, honoring the
+// configuration's exclude patterns. polyscan does not analyze a component,
+// but dead code detection reads the imports of its component script, so Run
+// takes these files as referenceOnly.
+func CollectAstroFiles(paths []string, cfg *config.Config) ([]string, error) {
+	return app.NewFileHelper().CollectAstroFiles(paths, cfg.Analysis.Recursive, cfg.Analysis.ExcludePatterns)
+}
+
 // Run executes the selected analyses over files in parallel and collects
 // every response and error into one Result.
 //
@@ -152,7 +160,8 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 // functions share a skeleton by convention, and a test's classes and imports
 // describe the tests, not the modules under test.
 //
-// referenceOnly names files outside the analysis, such as generated ones,
+// referenceOnly names files outside the analysis, such as generated ones and
+// Astro components,
 // that may import the analyzed files. Dead code detection reads their
 // imports, so an export only they use is not reported as unused. Nothing is
 // reported in them and no other analysis reads them.

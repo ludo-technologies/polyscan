@@ -3,6 +3,8 @@ package parser
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+	"strings"
 
 	sitter "github.com/smacker/go-tree-sitter"
 	"github.com/smacker/go-tree-sitter/javascript"
@@ -126,21 +128,13 @@ func (p *Parser) Close() {
 	}
 }
 
-// ParseForLanguage automatically selects JavaScript or TypeScript parser based on file extension
+// ParseForLanguage selects the JavaScript or TypeScript parser by the file
+// extension. The component script of an Astro component is TypeScript.
 func ParseForLanguage(filename string, source []byte) (*Node, error) {
-	// Determine language from file extension
-	isTS := false
-	if len(filename) > 3 {
-		ext := filename[len(filename)-3:]
-		if ext == ".ts" || ext == "tsx" {
-			isTS = true
-		}
-	}
-	if len(filename) > 4 {
-		ext := filename[len(filename)-4:]
-		if ext == ".tsx" || ext == ".mts" || ext == ".cts" {
-			isTS = true
-		}
+	isTS := IsAstroFile(filename)
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".ts", ".tsx", ".mts", ".cts":
+		isTS = true
 	}
 
 	var parser *Parser

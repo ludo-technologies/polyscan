@@ -232,7 +232,7 @@ func DetectUnusedExports(allModuleInfos map[string]*domain.ModuleInfo, graph *Im
 	}
 
 	importedNamesFromFile := graph.importedNamesFromFile
-	nextRoots := nextProjectRoots(allModuleInfos)
+	roots := newConventionRoots(allModuleInfos)
 
 	var findings []*DeadCodeFinding
 
@@ -272,7 +272,7 @@ func DetectUnusedExports(allModuleInfos map[string]*domain.ModuleInfo, graph *Im
 			exportedNames := getExportedNames(exp)
 
 			for _, name := range exportedNames {
-				if isReadByFileConvention(filePath, name, nextRoots) {
+				if isReadByFileConvention(filePath, name, roots) {
 					continue
 				}
 				if importedNames == nil || !importedNames[name] {
@@ -410,16 +410,27 @@ func isConfigFile(filePath string) bool {
 	return false
 }
 
+// conventionRoots holds the directories in which a framework looks for its
+// convention files.
+type conventionRoots struct {
+	next  map[string]bool // from nextProjectRoots
+	astro map[string]bool // from astroSourceDirs
+}
+
+func newConventionRoots(allModuleInfos map[string]*domain.ModuleInfo) conventionRoots {
+	return conventionRoots{next: nextProjectRoots(allModuleInfos), astro: astroSourceDirs(allModuleInfos)}
+}
+
 // isReadByFileConvention reports whether a tool or framework reads
 // exportedName from filePath because of the file's name and location, in
 // which case no import of the export is expected. A tool loads its config or
-// setup file by name and reads the default export. nextRoots comes from
-// nextProjectRoots.
-func isReadByFileConvention(filePath, exportedName string, nextRoots map[string]bool) bool {
+// setup file by name and reads the default export.
+func isReadByFileConvention(filePath, exportedName string, roots conventionRoots) bool {
 	if exportedName == "default" && isConfigFile(filePath) {
 		return true
 	}
-	return isNextReservedExport(filePath, exportedName, nextRoots)
+	return isNextReservedExport(filePath, exportedName, roots.next) ||
+		isAstroReservedExport(filePath, exportedName, roots.astro)
 }
 
 // DetectOrphanFiles detects files that are not reachable from any entry point via import chains.
@@ -498,7 +509,7 @@ func DetectUnusedExportedFunctions(allModuleInfos map[string]*domain.ModuleInfo,
 	}
 
 	importedNamesFromFile := graph.importedNamesFromFile
-	nextRoots := nextProjectRoots(allModuleInfos)
+	roots := newConventionRoots(allModuleInfos)
 
 	var findings []*DeadCodeFinding
 
@@ -542,7 +553,7 @@ func DetectUnusedExportedFunctions(allModuleInfos map[string]*domain.ModuleInfo,
 			exportedNames := getExportedNames(exp)
 
 			for _, name := range exportedNames {
-				if isReadByFileConvention(filePath, name, nextRoots) {
+				if isReadByFileConvention(filePath, name, roots) {
 					continue
 				}
 				if importedNames == nil || !importedNames[name] {

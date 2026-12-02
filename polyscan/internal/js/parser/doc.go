@@ -10,6 +10,8 @@
 // The parser handles .js, .jsx, .mjs, .cjs, .ts, .tsx, .mts, and .cts. Vue
 // single-file components are not supported, so the script block inside a .vue
 // file is never parsed.
+// The component script of an .astro file is parsed as TypeScript, and only the
+// dead code analysis reads it, for its imports.
 //
 // Node is jscan's own syntax tree node, built from the tree-sitter parse tree
 // rather than wrapping it. It carries the children, source location, parent
