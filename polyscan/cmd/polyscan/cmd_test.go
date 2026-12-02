@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -1109,5 +1110,32 @@ func TestAnalyzeLeavesOutGeneratedFiles(t *testing.T) {
 	out, err = run(t, "analyze", "--format", "json", filepath.Join(dir, "proto"))
 	if err == nil || !strings.Contains(err.Error(), "--include-generated") {
 		t.Errorf("err = %v, want a pointer to --include-generated\n%s", err, out)
+	}
+}
+
+// The progress line is for a terminal only: stderr redirected to a file must
+// hold the summary and nothing of the line.
+func TestAnalyzeShowsNoProgressOffATerminal(t *testing.T) {
+	stderr, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stderr.Close()
+	cmd := rootCmd()
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(stderr)
+	cmd.SetArgs([]string{"analyze", "--format", "json", "../../testdata/go/sample.go"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	written, err := os.ReadFile(stderr.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(written, []byte("Health Score:")) {
+		t.Errorf("missing stderr summary: %q", written)
+	}
+	if bytes.ContainsAny(written, "\r") || bytes.Contains(written, []byte("Analyzing files")) {
+		t.Errorf("progress line written to a file: %q", written)
 	}
 }

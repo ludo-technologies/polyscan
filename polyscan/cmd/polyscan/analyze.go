@@ -18,6 +18,7 @@ import (
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js"
 	jsdomain "github.com/ludo-technologies/polyscan/polyscan/internal/js/domain"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/service"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/progress"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/report"
 	"github.com/spf13/cobra"
 )
@@ -110,7 +111,7 @@ Examples:
 			}
 
 			start := time.Now()
-			results, failures, err := runAnalyses(args, options, selection, cfg)
+			results, failures, err := runAnalyses(args, options, selection, cfg, cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
@@ -188,8 +189,12 @@ Examples:
 // and the JavaScript/TypeScript pipeline, both configured by cfg, and
 // combines them into one result set. failures lists the JavaScript/TypeScript
 // analyses that failed, which the results leave out; the caller decides
-// whether that is fatal.
-func runAnalyses(paths []string, options analysis.Options, selection js.Selection, cfg *config.Config) (jsdomain.AnalysisResults, []error, error) {
+// whether that is fatal. While it runs, a status line on stderr shows the
+// progress when stderr is a terminal, and is erased before it returns.
+func runAnalyses(paths []string, options analysis.Options, selection js.Selection, cfg *config.Config, stderr io.Writer) (jsdomain.AnalysisResults, []error, error) {
+	reporter := progress.Start(stderr)
+	defer reporter.Stop()
+	options.Progress = reporter
 	options.IncludeTests = cfg.Analysis.IncludeTests
 	options.IncludeGenerated = cfg.Analysis.IncludeGenerated
 	options.ComplexityThresholds = analysis.ComplexityThresholds{
@@ -213,7 +218,7 @@ func runAnalyses(paths []string, options analysis.Options, selection js.Selectio
 	if selection != (js.Selection{}) {
 		var jsGenerated []string
 		var err error
-		javascript, jsGenerated, err = analyzeJavaScript(paths, selection, cfg)
+		javascript, jsGenerated, err = analyzeJavaScript(paths, selection, cfg, reporter)
 		if err != nil {
 			return jsdomain.AnalysisResults{}, nil, err
 		}
@@ -245,7 +250,8 @@ func runAnalyses(paths []string, options analysis.Options, selection js.Selectio
 // configured exclude patterns added. The second result lists the files left
 // out because they declare themselves generated; dead code detection still
 // reads their imports.
-func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Config) (*js.Result, []string, error) {
+func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Config, reporter *progress.Reporter) (*js.Result, []string, error) {
+	reporter.Stage("Finding JavaScript/TypeScript files", 0)
 	hasJS, err := js.ContainsFiles(paths)
 	if err != nil {
 		return nil, nil, err
@@ -262,7 +268,7 @@ func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Confi
 		return nil, generatedFiles, nil
 	}
 
-	return js.Run(context.Background(), files, generatedFiles, jsConfig, selection), generatedFiles, nil
+	return js.Run(context.Background(), files, generatedFiles, jsConfig, selection, reporter), generatedFiles, nil
 }
 
 // filterFunctions drops the listed functions below minComplexity. The summary
