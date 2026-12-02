@@ -2058,13 +2058,17 @@
 <p>polyscan writes the report to <code>polyscan-report.html</code> in the current directory, prints the absolute path, and opens the file in your default browser. The browser step is skipped when <code>--no-open</code> is set and also when polyscan detects that it is running inside an SSH session. A short score summary follows on standard output.</p>
 </div>
 <div class="tabbed-block">
-<p>The full result document goes to standard output. The score summary goes to standard error, so that redirecting standard output to a file keeps the JSON valid. Progress bars are suppressed. The <a href="../../output/json-schema/">JSON schema page</a> documents every field.</p>
+<p>The full result document goes to standard output. The score summary goes to standard error, so that redirecting standard output to a file keeps the JSON valid. The <a href="../../output/json-schema/">JSON schema page</a> documents every field.</p>
 </div>
 <div class="tabbed-block">
 <p>The full human-readable report goes to standard output, ending with the health score breakdown. No separate summary is printed to standard error, because the text report already contains one.</p>
 </div>
 </div>
 </div>
+<p>While the analysis runs, polyscan shows one status line on standard error when standard error is a terminal. The line names the current stage, counts the files or analyses that are done, and gives the elapsed time:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Analyzing files 1250/4567 (12s)
+</span></code></pre></div>
+<p>polyscan erases the line before it prints anything else, so the line is never part of the output. When standard error is a pipe or a file, as in CI, polyscan prints no status line.</p>
 <h2 id="the-six-analyses">The six analyses<a class="headerlink" href="#the-six-analyses" title="Permanent link">&para;</a></h2>
 <h3 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h3>
 <p>Measures the cyclomatic complexity of every function, which counts the number of linearly independent paths through it: one plus the number of decision points.</p>
@@ -2314,8 +2318,8 @@
 <h2 id="performance-notes">Performance notes<a class="headerlink" href="#performance-notes" title="Permanent link">&para;</a></h2>
 <p>The analyses run concurrently, so the wall clock time is set by the slowest one rather than by the sum. Clone detection is normally the slowest, followed by dead code detection.</p>
 <p>Dropping the analyses you do not need is the most effective way to speed up a run:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Roughly half the work of a full run on most projects</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--select<span class="w"> </span>complexity,deadcode<span class="w"> </span>src/
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Roughly half the work of a full run on most projects</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--select<span class="w"> </span>complexity,deadcode<span class="w"> </span>src/
 </span></code></pre></div>
 <p>The progress bar shown during an interactive run is driven by an elapsed-time estimate rather than by real progress, so it may sit near the end for a while on an unusually large repository. It is not stuck.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
