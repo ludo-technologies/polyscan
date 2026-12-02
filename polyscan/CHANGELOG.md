@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
 ### Added
 
 - Dependency analysis for Rust. The nodes are the root of each crate and its top-level modules: a file under the `src` directory of the nearest `Cargo.toml` belongs to the module that its path starts with, and `src/lib.rs` and `src/main.rs` are the crate root. A node's ID is `rust:` followed by its path, such as `rust:proxy` or `rust:proxy::config`. A `use` declaration or a qualified path adds an edge when it names another module or crate of the tree through `crate`, `self`, `super`, the name of its own crate or the name of a dependency that its `Cargo.toml` declares. Paths in macro arguments count, and test code stays out. A module reaches its own crate root the way a child reaches its parent, so that edge is not drawn. Abstractness is the share of the structs, enums, unions and traits declared with `pub` that are traits. Rust accepts cycles between the modules of one crate, so the cycle report and `polyscan check` cover them. Before, a Rust project had no dependency section and no Dependencies score. Rust projects now get that dimension in their health score, so their scores change, and `polyscan check` fails on a Rust module cycle (#221)
