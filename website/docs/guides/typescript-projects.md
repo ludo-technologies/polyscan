@@ -155,6 +155,21 @@ Add `.next`, `.vercel`, and `.turbo` to your exclude list.
 
 A tool such as ESLint, Vitest, or Tailwind CSS loads its config file by name, so nothing in your code imports it. polyscan treats a file as a config or setup file when `config` or `setup` is one of the dot-separated parts of its name, as in `next.config.ts`, `eslint.config.mjs`, and `vitest.setup.ts`. The default export of such a file is exempt from the unused-export findings, and the file is never reported as an orphan. Its other exports are checked like those of any file.
 
+### Astro
+
+polyscan does not analyze `.astro` files, but the dead code analysis reads the imports of each component script, which is the TypeScript between the two `---` lines at the top of the file. An export that only a component imports is therefore not reported as unused, and a file that only a component imports is not an orphan. An import inside a `<script>` element of the template is not read, so an export used only there is still reported.
+
+Astro reads several exports because of the location of the file that holds them. In a directory named `src` that holds an `.astro` file, these exports are exempt from the unused-export findings:
+
+- In the files under `pages`: the HTTP method handlers `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, and `ALL`, and `prerender`, `getStaticPaths`, and `partial`.
+- In `middleware` or `middleware/index`: `onRequest`.
+- In `content.config` or `content/config`: `collections`.
+- In `actions/index`: `server`.
+
+When a component script cannot be read, for example because its closing `---` line is missing, the cross-file checks do not run, as with any file that cannot be parsed.
+
+Add `.astro` to your exclude list.
+
 ### Nuxt and Vue
 
 Add `.nuxt` and `.output` to your exclude list. Only the `.ts` and `.js` files are analyzed, since `.vue` files are not parsed.
