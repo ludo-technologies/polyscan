@@ -20,6 +20,7 @@ import (
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang/golang"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang/java"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang/rust"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/progress"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/rustdeps"
 )
 
@@ -48,6 +49,8 @@ type Options struct {
 	// ComplexityThresholds bands the risk level of each function. The
 	// complexity analysis requires them.
 	ComplexityThresholds ComplexityThresholds
+	// Progress is told each stage of the run. Nil shows nothing.
+	Progress *progress.Reporter
 }
 
 // Selected reports whether any analysis is selected.
@@ -179,6 +182,7 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 	if options.Complexity && (thresholds.Low < 1 || thresholds.Medium <= thresholds.Low) {
 		return nil, fmt.Errorf("invalid complexity thresholds: low %d, medium %d", thresholds.Low, thresholds.Medium)
 	}
+	options.Progress.Stage("Finding source files", 0)
 	files, generatedFiles, err := collectFiles(paths, exclude, options.IncludeTests, options.IncludeGenerated)
 	if err != nil {
 		return nil, err
@@ -189,6 +193,7 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 
 	report := &Report{Files: Files{Total: len(files)}, Generated: generatedFiles, FileLines: map[string]int{}}
 	if options.Deps {
+		options.Progress.Stage("Building the dependency graph", 0)
 		if err := analyzeDeps(report, files); err != nil {
 			return nil, err
 		}
@@ -202,7 +207,11 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 	cohesionFiles := 0
 	coupling := newCouplingBuilder()
 
+	options.Progress.Stage("Analyzing files", len(files))
 	for _, file := range files {
+		// The count includes the file being analyzed, so a slow file is not
+		// taken for the one before it.
+		options.Progress.Advance()
 		language, ok := lang.ByPath(file.abs)
 		if !ok {
 			// collectFiles only returns registered extensions.
@@ -274,9 +283,13 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 		report.Complexity.Summary = summarize(report.Complexity.Functions)
 	}
 	if options.Clones {
+		options.Progress.Stage("Detecting clones", 0)
 		report.Clones = detectClones(detectors)
 		report.Clones.Statistics.LinesAnalyzed = cloneLines
 		report.Clones.Statistics.FilesAnalyzed = cloneFiles
+	}
+	if cohesionFiles > 0 || len(coupling.files) > 0 {
+		options.Progress.Stage("Measuring cohesion and coupling", 0)
 	}
 	if cohesionFiles > 0 {
 		report.Cohesion = cohesion.build()

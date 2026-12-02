@@ -15,6 +15,7 @@ import (
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/config"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/domain"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/service"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/progress"
 )
 
 // Selection selects the analyses to run.
@@ -155,7 +156,9 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 // that may import the analyzed files. Dead code detection reads their
 // imports, so an export only they use is not reported as unused. Nothing is
 // reported in them and no other analysis reads them.
-func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config, selected Selection) *Result {
+//
+// reporter is told when the parsing starts and when each analysis finishes.
+func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config, selected Selection, reporter *progress.Reporter) *Result {
 	var sources []string
 	for _, file := range files {
 		if !analyzer.IsTestFile(file) {
@@ -177,6 +180,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 	}
 	var full *service.ProjectSnapshot
 	if selected.count() > 1 || selected.Deps {
+		reporter.Stage("Parsing JavaScript/TypeScript files", 0)
 		full = service.BuildProjectSnapshot(ctx, loaded)
 	} else {
 		full = service.NewProjectSnapshot(loaded)
@@ -190,6 +194,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		sourceSnapshot = snapshot.Subset(func(path string) bool { return !analyzer.IsTestFile(path) })
 	}
 
+	reporter.Stage("Analyzing JavaScript/TypeScript", selected.count())
 	result := &Result{}
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -198,6 +203,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer reporter.Advance()
 			resp, err := runComplexity(ctx, snapshot, files, cfg)
 			mu.Lock()
 			result.Complexity, result.ComplexityErr = resp, err
@@ -209,6 +215,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer reporter.Advance()
 			req := DeadCodeRequest(loaded, cfg)
 			req.ReferenceOnly = reference
 			resp, err := service.AnalyzeDeadCodeSnapshot(ctx, full, req)
@@ -222,6 +229,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer reporter.Advance()
 			resp, err := runClones(ctx, sourceSnapshot, sources)
 			mu.Lock()
 			result.Clones, result.ClonesErr = resp, err
@@ -233,6 +241,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer reporter.Advance()
 			resp, err := runCBO(ctx, sourceSnapshot, sources)
 			mu.Lock()
 			result.CBO, result.CBOErr = resp, err
@@ -244,6 +253,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer reporter.Advance()
 			resp, err := runDeps(ctx, sourceSnapshot, sources)
 			mu.Lock()
 			result.Deps, result.DepsErr = resp, err

@@ -61,11 +61,19 @@ The format determines where results go and what else is printed.
 
 === "JSON"
 
-    The full result document goes to standard output. The score summary goes to standard error, so that redirecting standard output to a file keeps the JSON valid. Progress bars are suppressed. The [JSON schema page](../output/json-schema.md) documents every field.
+    The full result document goes to standard output. The score summary goes to standard error, so that redirecting standard output to a file keeps the JSON valid. The [JSON schema page](../output/json-schema.md) documents every field.
 
 === "Text"
 
     The full human-readable report goes to standard output, ending with the health score breakdown. No separate summary is printed to standard error, because the text report already contains one.
+
+While the analysis runs, polyscan shows one status line on standard error when standard error is a terminal. The line names the current stage, counts the files or analyses that are done, and gives the elapsed time:
+
+```text
+Analyzing files 1250/4567 (12s)
+```
+
+polyscan erases the line before it prints anything else, so the line is never part of the output. When standard error is a pipe or a file, as in CI, polyscan prints no status line.
 
 ## The six analyses
 
