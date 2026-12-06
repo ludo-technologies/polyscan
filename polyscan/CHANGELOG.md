@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A TypeScript file that holds an angle-bracket type assertion, such as `<number>raw`, is parsed. Files with the `.ts`, `.mts` and `.cts` extensions and Astro component scripts are now read as TypeScript without JSX, and only `.tsx` files are read as TypeScript with JSX, which is the rule TypeScript itself follows. Before, every TypeScript file was read as TSX, so the assertion was a syntax error, the file was skipped, and the skipped file turned off the unused export and orphan file checks for the whole run (#258)
+
 ## [0.8.0] - 2026-12-02
 
 ### Added

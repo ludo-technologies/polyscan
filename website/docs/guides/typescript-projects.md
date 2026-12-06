@@ -16,6 +16,7 @@ These TypeScript constructs are parsed and analyzed normally:
 | Class methods, getters, setters | Yes, each measured as its own function |
 | `import type` and `export type` | Yes. Included as dependency graph edges |
 | `.ts`, `.tsx`, `.mts`, `.cts` | Yes, all four extensions are collected |
+| Angle-bracket type assertions (`<number>raw`) | Yes, in `.ts`, `.mts` and `.cts` files and in Astro component scripts. A `.tsx` file reads the bracket as a JSX element, as TypeScript does |
 | Decorators | Parsed. The decorated class and its methods are analyzed normally |
 | Nullish coalescing (`??`) | Yes, and it adds 1 to cyclomatic complexity |
 | Optional chaining (`?.`) | Parsed, but it does **not** add to cyclomatic complexity |
