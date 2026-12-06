@@ -9,6 +9,7 @@ import (
 	sitter "github.com/smacker/go-tree-sitter"
 	"github.com/smacker/go-tree-sitter/javascript"
 	"github.com/smacker/go-tree-sitter/typescript/tsx"
+	"github.com/smacker/go-tree-sitter/typescript/typescript"
 )
 
 // Parser wraps tree-sitter parser for JavaScript/TypeScript
@@ -31,10 +32,22 @@ func NewParser() *Parser {
 	}
 }
 
-// NewTypeScriptParser creates a new TypeScript parser
+// NewTypeScriptParser creates a parser for TypeScript without JSX, which is
+// the language of .ts, .mts and .cts files. An angle bracket at the start of
+// an expression is a type assertion here, as in `<number>raw`.
 func NewTypeScriptParser() *Parser {
+	return newTypeScriptParser(typescript.GetLanguage())
+}
+
+// NewTSXParser creates a parser for TypeScript with JSX, which is the language
+// of .tsx files. An angle bracket at the start of an expression opens a JSX
+// element here, so the grammar has no angle-bracket type assertion.
+func NewTSXParser() *Parser {
+	return newTypeScriptParser(tsx.GetLanguage())
+}
+
+func newTypeScriptParser(lang *sitter.Language) *Parser {
 	parser := sitter.NewParser()
-	lang := tsx.GetLanguage()
 	parser.SetLanguage(lang)
 
 	return &Parser{
@@ -128,19 +141,16 @@ func (p *Parser) Close() {
 	}
 }
 
-// ParseForLanguage selects the JavaScript or TypeScript parser by the file
-// extension. The component script of an Astro component is TypeScript.
+// ParseForLanguage selects the parser by the file extension. The component
+// script of an Astro component is TypeScript without JSX.
 func ParseForLanguage(filename string, source []byte) (*Node, error) {
-	isTS := IsAstroFile(filename)
-	switch strings.ToLower(filepath.Ext(filename)) {
-	case ".ts", ".tsx", ".mts", ".cts":
-		isTS = true
-	}
-
 	var parser *Parser
-	if isTS {
+	switch ext := strings.ToLower(filepath.Ext(filename)); {
+	case ext == ".tsx":
+		parser = NewTSXParser()
+	case ext == ".ts", ext == ".mts", ext == ".cts", IsAstroFile(filename):
 		parser = NewTypeScriptParser()
-	} else {
+	default:
 		parser = NewParser()
 	}
 	defer parser.Close()

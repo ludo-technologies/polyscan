@@ -340,6 +340,34 @@ func TestParseForLanguage_MTS(t *testing.T) {
 	}
 }
 
+// An angle bracket at the start of an expression is a type assertion in
+// TypeScript without JSX and the start of an element in TSX, as tsc reads it.
+func TestParseForLanguage_AngleBracketTypeAssertion(t *testing.T) {
+	assertion := "const raw: unknown = 1;\nexport const n = <number>raw;\n"
+	element := "export const el = <div>Hello</div>;\n"
+
+	tests := []struct {
+		filename string
+		source   string
+		wantErr  bool
+	}{
+		{"cast.ts", assertion, false},
+		{"cast.mts", assertion, false},
+		{"cast.cts", assertion, false},
+		{"Cast.astro", assertion, false},
+		{"cast.tsx", assertion, true},
+		{"cast.js", assertion, true},
+		{"view.tsx", element, false},
+		{"view.ts", element, true},
+	}
+	for _, tt := range tests {
+		_, err := ParseForLanguage(tt.filename, []byte(tt.source))
+		if (err != nil) != tt.wantErr {
+			t.Errorf("ParseForLanguage(%s) error = %v, want error %v", tt.filename, err, tt.wantErr)
+		}
+	}
+}
+
 func TestParseWhileLoop(t *testing.T) {
 	code := `
 	let i = 0;
