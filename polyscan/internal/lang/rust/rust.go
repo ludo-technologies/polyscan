@@ -123,8 +123,13 @@ var Language = &engine.Language{
 	// by :: and a struct literal is an identifier followed by a braced token
 	// tree. Any other identifier there, such as the Some of a matches! or an
 	// argument of format!, is not read as a type. The trait an impl
-	// implements is inheritance.
+	// implements is inheritance. The name of an associated type or a type
+	// alias where it is declared or bound, as in type Item = u8; or
+	// Iterator<Item = u8>, is a label and not a reference.
 	References: `
+(type_item name: (type_identifier) @label)
+(associated_type name: (type_identifier) @label)
+(type_binding name: (type_identifier) @label)
 ((type_identifier) @reference (#not-eq? @reference "Self"))
 (scoped_type_identifier path: (_) @package name: (type_identifier) @reference)
 ((scoped_identifier path: (identifier) @reference) (#not-eq? @reference "Self"))

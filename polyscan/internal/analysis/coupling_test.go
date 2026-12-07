@@ -210,7 +210,9 @@ pub struct Unit;
 `,
 		// The impl blocks of Foo live in another file and add Shape and
 		// Baz; a Go type named like a Rust one is a different language's.
+		// The glob import brings Shape and Unit into scope.
 		"ops.rs": `
+use crate::types::*;
 impl Shape for Foo { fn area(&self) -> Unit { Unit } }
 impl Foo { pub fn baz(&self) -> Baz { Baz::new() } }
 pub struct Baz;
@@ -258,13 +260,15 @@ func TestAnalyzeCouplingRustAmbiguousTypeName(t *testing.T) {
 `,
 		"helper.rs": `pub struct Helper;
 `,
-		"circle.rs": `pub struct Point { x: f64, y: f64, u: Unit }
+		"circle.rs": `use crate::unit::Unit;
+pub struct Point { x: f64, y: f64, u: Unit }
 
 impl Point {
     pub fn distance(&self, other: &Point) -> f64 { (self.x - other.x).abs() + self.u.0 }
 }
 `,
-		"vector.rs": `pub struct Point { x: f64, y: f64, u: Unit }
+		"vector.rs": `use crate::unit::Unit;
+pub struct Point { x: f64, y: f64, u: Unit }
 
 impl Point {
     pub fn add(&self, other: &Point) -> Point { Point { x: self.x + other.x, y: self.y + other.y, u: Unit(self.u.0) } }
@@ -311,6 +315,80 @@ impl Point {
 	}
 	if !found {
 		t.Errorf("warnings = %v, want one about the ambiguous undeclared impl block", report.Coupling.Warnings)
+	}
+}
+
+func TestAnalyzeCouplingRustUnimportedNames(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"src/inner.rs": `pub struct Send { pub bytes: usize }
+pub struct Connection;
+`,
+		// Send is neither declared nor imported here, so it is the
+		// prelude's. Connection is a type alias of the file, which the
+		// tree's Connection has no part in.
+		"src/lib.rs": `mod inner;
+
+type Connection = Vec<u8>;
+
+pub trait Checker: Send + Sync { fn check(&self) -> bool; }
+
+pub struct Worker { name: String, connection: Connection }
+
+impl Worker {
+    pub fn spawn(&self, task: impl FnOnce() + Send + 'static) -> usize { task(); self.name.len() }
+}
+`,
+		// A glob import of a module of the tree may bring Send into scope,
+		// so the name is still looked up across the tree.
+		"src/glob.rs": `use crate::inner::*;
+
+pub struct Sender { message: Send }
+`,
+		// A glob import of another crate and one inside a test module
+		// bring nothing of the tree into the measured code.
+		"src/external.rs": `use tokio::prelude::*;
+
+pub struct Task { handle: Box<dyn Send> }
+
+#[cfg(test)]
+mod tests {
+    use crate::inner::*;
+}
+`,
+		// The name of an associated type is a label where it is bound or
+		// declared, even next to a type of the same name.
+		"src/labels.rs": `pub struct Item { pub id: u32 }
+
+pub struct Numbers { values: Vec<u8> }
+
+impl Numbers {
+    pub fn iter(&self) -> impl Iterator<Item = &u8> { self.values.iter() }
+}
+
+pub struct Counter { n: u8 }
+
+impl Iterator for Counter {
+    type Item = u8;
+    fn next(&mut self) -> Option<Self::Item> { self.n += 1; Some(self.n) }
+}
+
+pub struct Holder { item: Item }
+`,
+	})
+	report, err := Analyze([]string{dir}, Options{CBO: true}, nil)
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	got := map[string][]string{}
+	for _, class := range report.Coupling.Classes {
+		got[class.Name] = class.DependentClasses
+	}
+	want := map[string][]string{
+		"Sender": {"Send"},
+		"Holder": {"Item"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("dependencies = %v, want %v", got, want)
 	}
 }
 

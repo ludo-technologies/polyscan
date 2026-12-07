@@ -385,7 +385,7 @@ impl fmt::Display for Q { fn fmt(&self) { quinn::Endpoint::new(); crate::net::Co
 		// the test module is a test span of another scope.
 		{Name: "Foo", StartLine: 3, EndLine: 3, Declared: true, References: []engine.Reference{
 			{Name: "Bar"}, {Name: "HashMap"}, {Name: "String"}, {Name: "Baz"},
-			{Name: "Tr", Embedded: true}, {Name: "Iterator", Embedded: true}, {Name: "Item"}, {Name: "Option"},
+			{Name: "Tr", Embedded: true}, {Name: "Iterator", Embedded: true}, {Name: "Option"},
 		}},
 		{Name: "Color", StartLine: 4, EndLine: 4, Declared: true, References: []engine.Reference{{Name: "Bar"}}},
 		// A default method's references belong to the trait.

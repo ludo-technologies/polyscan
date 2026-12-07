@@ -18,6 +18,10 @@ mod inner {
     use super::config::ServerConfig;
     use rustls::ServerConfig;
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+}
 fn f() {
     use std::fmt::{
         // the formatter
@@ -28,7 +32,7 @@ fn f() {
 	if err != nil {
 		t.Fatalf("ParseUses: %v", err)
 	}
-	want := map[string][]string{
+	want := &Uses{Names: map[string][]string{
 		"Arc":          {"std::sync::Arc"},
 		"Endpoint":     {"wtransport::Endpoint"},
 		"WtConfig":     {"wtransport::ServerConfig"},
@@ -37,7 +41,7 @@ fn f() {
 		"Local":        {"Local"},
 		"ServerConfig": {"super::config::ServerConfig", "rustls::ServerConfig"},
 		"Display":      {"std::fmt::Display"},
-	}
+	}, Globs: []string{"crate::net"}}
 	if !reflect.DeepEqual(uses, want) {
 		t.Errorf("uses = %v\nwant   %v", uses, want)
 	}

@@ -63,8 +63,10 @@ type couplingFile struct {
 	pkg        string
 	imports    []godeps.Import
 	// uses maps each name a Rust file imports to the paths it comes from,
-	// and crate is the crate the file belongs to, nil outside of one.
+	// globs are the modules its glob imports draw on, and crate is the
+	// crate the file belongs to, nil outside of one.
 	uses  map[string][]string
+	globs []string
 	crate *rustdeps.Crate
 	// java is the package and the imports of a Java file, and root its
 	// source root: the directory its package path starts in, such as src
@@ -182,7 +184,7 @@ func (b *couplingBuilder) add(language *engine.Language, display, path string, c
 		if err != nil {
 			return err
 		}
-		file.uses = uses
+		file.uses, file.globs = uses.Names, uses.Globs
 		if file.crate, err = b.crates.Crate(dir); err != nil {
 			return err
 		}
@@ -224,8 +226,8 @@ func (b *couplingBuilder) add(language *engine.Language, display, path string, c
 // when it names a type the tree declares: for Go an unqualified name is a
 // type of the same package and a qualified one is looked up through the
 // file's imports; for Rust a name is a type of the same file, or else of
-// any file, unless the path it is written with or imported from by a use
-// leads out of the tree, to a type of another crate; for Java a name is
+// any file when a path or a use leads to it in the tree or a glob import
+// of the file draws on the tree; for Java a name is
 // looked up as javac looks it up, through the enclosing types, the imports
 // and the package of its file. A type whose methods a file holds without
 // declaring it, as a Go type is across its package and a Rust type across
@@ -462,17 +464,21 @@ func (b *couplingBuilder) build() *Coupling {
 // rustName returns the name a Rust reference has in the tree, which is the
 // last segment of the path a use imports it from, or false when the
 // reference names a type of another crate. A name without a path or a use
-// is a type of the same module or of a glob import and keeps its name. The
-// uses of every scope of a file count, so a name that scopes import from
-// paths to different types, in the tree or not, is ambiguous and left
-// unresolved with a warning.
+// that the file does not declare can only come from a glob import, the
+// prelude or a macro, so it keeps its name when a glob import of the file
+// draws on the tree and names nothing of the tree otherwise. The uses of
+// every scope of a file count, so a name that scopes import from paths to
+// different types, in the tree or not, is ambiguous and left unresolved
+// with a warning.
 func (b *couplingBuilder) rustName(file *couplingFile, ref engine.Reference) (string, bool) {
 	if ref.Package != "" {
 		return ref.Name, b.intoTree(file, ref.Package)
 	}
 	paths, ok := file.uses[ref.Name]
 	if !ok {
-		return ref.Name, true
+		return ref.Name, slices.ContainsFunc(file.globs, func(module string) bool {
+			return b.intoTree(file, module)
+		})
 	}
 	// An empty name stands for a type of another crate.
 	var names []string

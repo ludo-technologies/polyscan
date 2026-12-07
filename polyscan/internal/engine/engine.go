@@ -150,7 +150,9 @@ type Language struct {
 	// inside it counts on its own. A match may capture @embedded instead
 	// of @reference for an embedded field or interface or an implemented
 	// trait, which is inheritance rather than use. A match may capture
-	// @token_reference for a name among the flat tokens of a macro argument,
+	// @label alone for a name that the other patterns match and that
+	// refers to no type, as Item does in Rust's Iterator<Item = u8>. A
+	// match may capture @token_reference for a name among the flat tokens of a macro argument,
 	// where no node spans the path before it: its qualifier is read from
 	// the segments and separators that precede it. A reference belongs to
 	// the type whose method or declaration contains it.
@@ -387,6 +389,7 @@ const (
 	embeddedCapture     = "embedded"
 	packageCapture      = "package"
 	qualifierCapture    = "qualifier"
+	labelCapture        = "label"
 	operatorField       = "operator"
 )
 
@@ -1449,7 +1452,7 @@ func (l *Language) collectTypes(root *sitter.Node, source []byte, functions []Fu
 	}
 	refs := map[uintptr]reference{}
 	var order []uintptr
-	var qualifiers []span
+	var skipped []span
 	ForEachMatch(l.references, root, source, func(match *sitter.QueryMatch) {
 		var ref reference
 		for _, capture := range match.Captures {
@@ -1466,7 +1469,9 @@ func (l *Language) collectTypes(root *sitter.Node, source []byte, functions []Fu
 				ref.pkg = capture.Node.Content(source)
 			case qualifierCapture:
 				ref.pkg = capture.Node.Content(source)
-				qualifiers = append(qualifiers, span{capture.Node.StartByte(), capture.Node.EndByte()})
+				skipped = append(skipped, span{capture.Node.StartByte(), capture.Node.EndByte()})
+			case labelCapture:
+				skipped = append(skipped, span{capture.Node.StartByte(), capture.Node.EndByte()})
 			}
 		}
 		if ref.node == nil {
@@ -1489,7 +1494,7 @@ func (l *Language) collectTypes(root *sitter.Node, source []byte, functions []Fu
 	seen := map[string]map[Reference]bool{}
 	for _, id := range order {
 		ref := refs[id]
-		if within(qualifiers, ref.node.StartByte(), ref.node.EndByte()) {
+		if within(skipped, ref.node.StartByte(), ref.node.EndByte()) {
 			continue
 		}
 		// A reference inside an alias declaration is the aliased type, not
