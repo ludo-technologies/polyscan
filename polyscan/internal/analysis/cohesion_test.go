@@ -223,7 +223,9 @@ func TestAnalyzeCohesionRustUsesDeclaringFile(t *testing.T) {
 	dir := writeFiles(t, map[string]string{
 		"unit.rs": `pub struct Unit;
 `,
-		"types.rs": `pub struct Foo { n: u32, u: Unit }
+		"types.rs": `use crate::unit::Unit;
+
+pub struct Foo { n: u32, u: Unit }
 
 impl Foo {
     pub fn new() -> Self { Foo { n: 0, u: Unit } }
@@ -263,8 +265,8 @@ impl Foo {
 	if foo.TotalMethods != 3 || foo.ExcludedMethods != 1 {
 		t.Errorf("methods = %d total, %d excluded; want 3 and 1 (new, inc, get)", foo.TotalMethods, foo.ExcludedMethods)
 	}
-	if foo.StartLine != 1 || foo.EndLine != 1 {
-		t.Errorf("span = %d-%d, want the declaration's 1-1 in types.rs, not the methods' lines in ops.rs", foo.StartLine, foo.EndLine)
+	if foo.StartLine != 3 || foo.EndLine != 3 {
+		t.Errorf("span = %d-%d, want the declaration's 3-3 in types.rs, not the methods' lines in ops.rs", foo.StartLine, foo.EndLine)
 	}
 
 	// Coupling should also use the declaring file.

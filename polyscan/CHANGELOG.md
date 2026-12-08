@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A TypeScript file that holds an angle-bracket type assertion, such as `<number>raw`, is parsed. Files with the `.ts`, `.mts` and `.cts` extensions and Astro component scripts are now read as TypeScript without JSX, and only `.tsx` files are read as TypeScript with JSX, which is the rule TypeScript itself follows. Before, every TypeScript file was read as TSX, so the assertion was a syntax error, the file was skipped, and the skipped file turned off the unused export and orphan file checks for the whole run (#258)
 
+- The Rust coupling analysis no longer counts a name that a file neither declares nor imports as a type of the tree. Such a name can only come from the prelude, a macro or a glob import, so it is looked up across the tree only when the file has a glob import, outside test code, of a module or crate of the tree. The name of an associated type where it is declared or bound, as in `type Item = u8;` and `Iterator<Item = u8>`, and the name of a type alias in its declaration are no longer read as references. Before, a crate that declared a `struct Send` had that type counted as a dependency of every type with a `Send` bound, and a `struct Item` was counted for every `Iterator<Item = ...>`. The coupling counts of Rust types can go down, so Rust projects can get different Coupling scores (#215)
+
 ## [0.8.0] - 2026-12-02
 
 ### Added
