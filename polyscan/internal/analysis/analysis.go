@@ -49,6 +49,8 @@ type Options struct {
 	// ComplexityThresholds bands the risk level of each function. The
 	// complexity analysis requires them.
 	ComplexityThresholds ComplexityThresholds
+	// CloneOverrides replaces settings of the clone detection.
+	CloneOverrides clone.Overrides
 	// Progress is told each stage of the run. Nil shows nothing.
 	Progress *progress.Reporter
 }
@@ -246,7 +248,7 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 			cloneFiles++
 			detector, ok := detectors[language]
 			if !ok {
-				detector = clone.NewDetector(language.Clone, clone.DefaultConfig())
+				detector = clone.NewDetector(language.Clone, clone.DefaultConfig().With(options.CloneOverrides))
 				detectors[language] = detector
 			}
 			for _, fn := range functions {

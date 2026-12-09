@@ -14,6 +14,7 @@ import (
 
 	"github.com/ludo-technologies/polyscan/core/util"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/analysis"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/clone"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/config"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js"
 	jsdomain "github.com/ludo-technologies/polyscan/polyscan/internal/js/domain"
@@ -39,12 +40,12 @@ var allAnalyses = []string{selectComplexity, selectDeadCode, selectClone, select
 
 func analyzeCmd() *cobra.Command {
 	var (
-		selected      []string
-		format        string
-		outputPath    string
-		noOpen        bool
-		minComplexity int
-		files         fileFlags
+		selected   []string
+		format     string
+		outputPath string
+		noOpen     bool
+		thresholds thresholdFlags
+		files      fileFlags
 	)
 
 	cmd := &cobra.Command{
@@ -77,6 +78,11 @@ Settings are read from the nearest ` + config.FileName + ` in the first path or 
 directory above it, or from the file given with --config. A flag takes
 precedence over the file, and --exclude adds to its patterns.
 
+--low-threshold, --medium-threshold, --clone-threshold and --clone-group-mode
+change what the analysis finds, so they can change the health score.
+--min-complexity, --min-cbo and --min-severity only shorten the lists of the
+report: the summaries and every score still cover everything analyzed.
+
 By default, generates an HTML report and opens it in your browser.
 
 Examples:
@@ -86,6 +92,8 @@ Examples:
   polyscan analyze --format text src/       # Text report to stdout
   polyscan analyze --select clone .         # Clone detection only
   polyscan analyze --min-complexity 10 .    # List only functions at or above 10
+  polyscan analyze --medium-threshold 15 .  # Count a function above 15 as high risk
+  polyscan analyze --clone-threshold 0.9 .  # Report only clones at or above 90% similarity
   polyscan analyze --exclude 'src/generated/**' .  # Leave a directory out of every analysis
   polyscan analyze --include-tests .        # Analyze test files and test code too
   polyscan analyze --include-generated .    # Analyze files with a generated-code header too
@@ -98,8 +106,8 @@ Examples:
 			default:
 				return fmt.Errorf("invalid format %q, must be one of: html, json, text", format)
 			}
-			if minComplexity < 1 {
-				return fmt.Errorf("--min-complexity must be at least 1")
+			if err := thresholds.validate(cmd); err != nil {
+				return err
 			}
 			options, selection, err := parseSelection(selected)
 			if err != nil {
@@ -107,6 +115,9 @@ Examples:
 			}
 			cfg, err := files.load(cmd, args[0])
 			if err != nil {
+				return err
+			}
+			if err := thresholds.apply(cmd, cfg, &options); err != nil {
 				return err
 			}
 
@@ -119,7 +130,7 @@ Examples:
 			for _, failure := range failures {
 				fmt.Fprintln(cmd.ErrOrStderr(), failure)
 			}
-			filterFunctions(results.Complexity, minComplexity)
+			thresholds.filter(&results)
 			duration := time.Since(start)
 
 			formatter := service.NewOutputFormatter()
@@ -180,7 +191,7 @@ Examples:
 	cmd.Flags().StringVarP(&format, "format", "f", "html", "Output format: html, json, text")
 	cmd.Flags().StringVarP(&outputPath, "output", "o", "", "Report path (HTML default: "+defaultReportPath+"; JSON/text default: stdout)")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "Don't open the HTML report in the browser")
-	cmd.Flags().IntVar(&minComplexity, "min-complexity", 1, "List only functions with at least this complexity")
+	thresholds.add(cmd)
 	files.add(cmd)
 	return cmd
 }
@@ -218,7 +229,7 @@ func runAnalyses(paths []string, options analysis.Options, selection js.Selectio
 	if selection != (js.Selection{}) {
 		var jsGenerated []string
 		var err error
-		javascript, jsGenerated, err = analyzeJavaScript(paths, selection, cfg, reporter)
+		javascript, jsGenerated, err = analyzeJavaScript(paths, selection, cfg, options.CloneOverrides, reporter)
 		if err != nil {
 			return jsdomain.AnalysisResults{}, nil, err
 		}
@@ -250,7 +261,7 @@ func runAnalyses(paths []string, options analysis.Options, selection js.Selectio
 // configured exclude patterns added. The second result lists the files left
 // out because they declare themselves generated; dead code detection still
 // reads their imports.
-func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Config, reporter *progress.Reporter) (*js.Result, []string, error) {
+func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Config, cloneOverrides clone.Overrides, reporter *progress.Reporter) (*js.Result, []string, error) {
 	reporter.Stage("Finding JavaScript/TypeScript files", 0)
 	hasJS, err := js.ContainsFiles(paths)
 	if err != nil {
@@ -273,25 +284,7 @@ func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Confi
 		return nil, nil, err
 	}
 	referenceOnly := append(astroFiles, generatedFiles...)
-	return js.Run(context.Background(), files, referenceOnly, jsConfig, selection, reporter), generatedFiles, nil
-}
-
-// filterFunctions drops the listed functions below minComplexity. The summary
-// and every score still cover the complete analyzed population; the filter
-// only limits which functions the report lists.
-func filterFunctions(complexity *jsdomain.ComplexityResponse, minComplexity int) {
-	if complexity == nil || minComplexity <= 1 {
-		return
-	}
-	// A new slice, because Functions can share its backing array with
-	// AnalyzedFunctions.
-	listed := make([]jsdomain.FunctionComplexity, 0, len(complexity.Functions))
-	for _, fn := range complexity.Functions {
-		if fn.Metrics.Complexity >= minComplexity {
-			listed = append(listed, fn)
-		}
-	}
-	complexity.Functions = listed
+	return js.Run(context.Background(), files, referenceOnly, jsConfig, cloneOverrides, selection, reporter), generatedFiles, nil
 }
 
 // fileURL turns an absolute path into a file URL, escaping characters such

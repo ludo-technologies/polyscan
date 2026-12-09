@@ -27,7 +27,9 @@ Key flags:
 - `--select` (`-s`): `complexity,deadcode,clone,cbo,lcom,deps` (all run by default); `deps` applies to Go, Rust, Java and JavaScript/TypeScript; `cbo` to Go, Rust, Java and JavaScript/TypeScript; `lcom` to Go, Rust and Java; `deadcode` to JavaScript/TypeScript only
 - `--no-open`: don't auto-open the HTML report in a browser (use in scripts)
 - `-o <path>`: HTML report path (default: `polyscan-report.html` in the current directory)
-- `--min-complexity <n>`: hide functions below this complexity from the listing (scores still cover everything)
+- `--min-complexity <n>`, `--min-cbo <n>`, `--min-severity info|warning|critical`: hide functions, types and dead code findings below the value from the listing (scores still cover everything)
+- `--low-threshold <n>`, `--medium-threshold <n>`: the complexity risk bands (defaults 9 and 19); they override the configuration file
+- `--clone-threshold <0-1>`: the lowest similarity of a reported clone; `--clone-group-mode connected|k_core|star_medoid|complete_linkage|centroid`: how clone pairs are merged into groups
 - `--exclude <patterns>`: leave files and directories out of every analysis; a glob without a slash matches a file name or a directory anywhere on the path (`fixtures`), one with a slash matches a path relative to the analyzed directory with `**` for any number of segments (`src/generated/**`)
 - `--include-tests`: analyze test files and test code, which are left out by default (`*_test.go`, `*.test.*`, `*.spec.*`, `__tests__/`, Rust `#[cfg(test)]` and `tests/`, C++ `*_test.*` and `test/`, Java `*Test.java` and `src/test/`)
 

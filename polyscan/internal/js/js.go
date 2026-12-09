@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/ludo-technologies/polyscan/polyscan/internal/clone"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/generated"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/analyzer"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/js/app"
@@ -167,7 +168,7 @@ func CollectAstroFiles(paths []string, cfg *config.Config) ([]string, error) {
 // reported in them and no other analysis reads them.
 //
 // reporter is told when the parsing starts and when each analysis finishes.
-func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config, selected Selection, reporter *progress.Reporter) *Result {
+func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config, cloneOverrides clone.Overrides, selected Selection, reporter *progress.Reporter) *Result {
 	var sources []string
 	for _, file := range files {
 		if !analyzer.IsTestFile(file) {
@@ -239,7 +240,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		go func() {
 			defer wg.Done()
 			defer reporter.Advance()
-			resp, err := runClones(ctx, sourceSnapshot, sources)
+			resp, err := runClones(ctx, sourceSnapshot, sources, cloneOverrides)
 			mu.Lock()
 			result.Clones, result.ClonesErr = resp, err
 			mu.Unlock()
@@ -299,12 +300,19 @@ func DeadCodeRequest(files []string, cfg *config.Config) domain.DeadCodeRequest 
 	}
 }
 
-// runClones runs clone detection over the snapshot.
-func runClones(ctx context.Context, snapshot *service.ProjectSnapshot, files []string) (*domain.CloneResponse, error) {
+// runClones runs clone detection over the snapshot, with the overrides laid
+// over the default request.
+func runClones(ctx context.Context, snapshot *service.ProjectSnapshot, files []string, overrides clone.Overrides) (*domain.CloneResponse, error) {
 	svc := service.NewCloneServiceWithDefaults()
 
 	req := domain.DefaultCloneRequest()
 	req.Paths = files
+	if overrides.SimilarityThreshold > 0 {
+		req.SimilarityThreshold = overrides.SimilarityThreshold
+	}
+	if overrides.GroupingMode != "" {
+		req.GroupMode = string(overrides.GroupingMode)
+	}
 
 	return svc.DetectClonesInSnapshot(ctx, snapshot, req)
 }

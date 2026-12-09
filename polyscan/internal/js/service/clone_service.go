@@ -122,6 +122,9 @@ func (s *CloneServiceImpl) effectiveConfig(req *domain.CloneRequest) analyzer.Cl
 	if req.SimilarityThreshold > 0 {
 		config.SimilarityThreshold = req.SimilarityThreshold
 	}
+	if req.GroupMode != "" {
+		config.GroupingMode = coreclone.GroupingMode(req.GroupMode)
+	}
 	if req.LSHSimilarityThreshold > 0 {
 		config.LSHSimilarityThreshold = req.LSHSimilarityThreshold
 	}

@@ -2,6 +2,7 @@ package js
 
 import (
 	"context"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/clone"
 	"os"
 	"path/filepath"
 	"sort"
@@ -165,7 +166,7 @@ func TestRun_AccountsForSkippedFilesWhicheverAnalysesRan(t *testing.T) {
 		"deps only":           {Deps: true},
 		"deadcode and clones": {DeadCode: true, Clones: true},
 	} {
-		result := Run(context.Background(), files, nil, config.DefaultConfig(), selected, nil)
+		result := Run(context.Background(), files, nil, config.DefaultConfig(), clone.Overrides{}, selected, nil)
 		if result.Files.TotalFiles != 2 || result.Files.AnalyzedFiles != 1 || result.Files.SkippedFiles != 1 {
 			t.Errorf("%s: files = %+v, want 2 files with 1 skipped", name, result.Files)
 		}
