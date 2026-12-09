@@ -2206,7 +2206,7 @@
 <h3 id="tool-config-files">Tool config files<a class="headerlink" href="#tool-config-files" title="Permanent link">&para;</a></h3>
 <p>A tool such as ESLint, Vitest, or Tailwind CSS loads its config file by name, so nothing in your code imports it. polyscan treats a file as a config or setup file when <code>config</code> or <code>setup</code> is one of the dot-separated parts of its name, as in <code>next.config.ts</code>, <code>eslint.config.mjs</code>, and <code>vitest.setup.ts</code>. The default export of such a file is exempt from the unused-export findings, and the file is never reported as an orphan. Its other exports are checked like those of any file.</p>
 <h3 id="astro">Astro<a class="headerlink" href="#astro" title="Permanent link">&para;</a></h3>
-<p>polyscan does not analyze <code>.astro</code> files, but the dead code analysis reads the imports of each component script, which is the TypeScript between the two <code>---</code> lines at the top of the file. An export that only a component imports is therefore not reported as unused, and a file that only a component imports is not an orphan. An import inside a <code>&lt;script&gt;</code> element of the template is not read, so an export used only there is still reported.</p>
+<p>polyscan does not analyze <code>.astro</code> files, but the dead code analysis reads the imports of each component script, which is the TypeScript between the two <code>---</code> lines at the top of the file. It also reads the imports of each <code>&lt;script&gt;</code> element of the template that has no attribute, because Astro bundles such an element as a module. An export that only a component imports is therefore not reported as unused, and a file that only a component imports is not an orphan. A <code>&lt;script&gt;</code> element with an attribute, such as <code>is:inline</code> or <code>type="application/ld+json"</code>, is not a module and is not read.</p>
 <p>Astro reads several exports because of the location of the file that holds them. In a directory named <code>src</code> that holds an <code>.astro</code> file, these exports are exempt from the unused-export findings:</p>
 <ul>
 <li>In the files under <code>pages</code>: the HTTP method handlers <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>, <code>HEAD</code>, <code>OPTIONS</code>, and <code>ALL</code>, and <code>prerender</code>, <code>getStaticPaths</code>, and <code>partial</code>.</li>
@@ -2214,7 +2214,7 @@
 <li>In <code>content.config</code> or <code>content/config</code>: <code>collections</code>.</li>
 <li>In <code>actions/index</code>: <code>server</code>.</li>
 </ul>
-<p>When a component script cannot be read, for example because its closing <code>---</code> line is missing, the cross-file checks do not run, as with any file that cannot be parsed.</p>
+<p>When a component cannot be read, for example because the closing <code>---</code> line of its component script or the closing tag of a <code>&lt;script&gt;</code> element is missing, the cross-file checks do not run, as with any file that cannot be parsed.</p>
 <p>Add <code>.astro</code> to your exclude list.</p>
 <h3 id="nuxt-and-vue">Nuxt and Vue<a class="headerlink" href="#nuxt-and-vue" title="Permanent link">&para;</a></h3>
 <p>Add <code>.nuxt</code> and <code>.output</code> to your exclude list. Only the <code>.ts</code> and <code>.js</code> files are analyzed, since <code>.vue</code> files are not parsed.</p>
