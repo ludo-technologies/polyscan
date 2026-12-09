@@ -2127,17 +2127,18 @@
 <h2 id="complexity"><code>complexity</code><a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h2>
 <p>Sets the risk bands of cyclomatic complexity. They apply to every language, and the HTML report's complexity histogram follows them.</p>
 <h3 id="complexitylow_threshold"><code>complexity.low_threshold</code><a class="headerlink" href="#complexitylow_threshold" title="Permanent link">&para;</a></h3>
-<p>integer &nbsp;&middot;&nbsp; default <code>9</code></p>
+<p>integer &nbsp;&middot;&nbsp; default <code>9</code> &nbsp;&middot;&nbsp; flag <code>--low-threshold</code></p>
 <p>The highest complexity of the low risk band, inclusive. A function at or below this value is low risk.</p>
 <p>Must be at least 1.</p>
 <h3 id="complexitymedium_threshold"><code>complexity.medium_threshold</code><a class="headerlink" href="#complexitymedium_threshold" title="Permanent link">&para;</a></h3>
-<p>integer &nbsp;&middot;&nbsp; default <code>19</code></p>
+<p>integer &nbsp;&middot;&nbsp; default <code>19</code> &nbsp;&middot;&nbsp; flag <code>--medium-threshold</code></p>
 <p>The highest complexity of the medium risk band, inclusive. A function above it is high risk.</p>
 <p>Must be greater than <code>low_threshold</code>.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[complexity]</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">low_threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">medium_threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span>
 </span></code></pre></div>
+<p>The <code>--low-threshold</code> and <code>--medium-threshold</code> flags of <code>polyscan analyze</code> each replace their key when you give them. The two values that result must still satisfy the rules above.</p>
 <p>The <code>config</code> object in the <a href="../../output/json-schema/">JSON output</a> reports the thresholds a run used.</p>
 <hr />
 <h2 id="check"><code>check</code><a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
@@ -2230,7 +2231,7 @@
 </tr>
 <tr>
 <td><code>dead_code.min_severity</code></td>
-<td>Nothing</td>
+<td>Use the <code>--min-severity</code> flag of <code>polyscan analyze</code></td>
 </tr>
 <tr>
 <td><code>dead_code.sort_by</code></td>

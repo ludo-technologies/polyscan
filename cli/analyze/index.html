@@ -1971,11 +1971,14 @@
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--no-open<span class="w"> </span>src/<span class="w">                          </span><span class="c1"># HTML report, no browser</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>-o<span class="w"> </span>reports/quality.html<span class="w"> </span>src/<span class="w">            </span><span class="c1"># Custom output path</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--min-complexity<span class="w"> </span><span class="m">10</span><span class="w"> </span>.<span class="w">                   </span><span class="c1"># List only functions at or above 10</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--exclude<span class="w"> </span><span class="s1">'src/generated/**'</span><span class="w"> </span>.<span class="w">          </span><span class="c1"># Leave a directory out of every analysis</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-tests<span class="w"> </span>.<span class="w">                       </span><span class="c1"># Analyze test files and test code too</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-generated<span class="w"> </span>.<span class="w">                   </span><span class="c1"># Analyze files with a generated-code header too</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>-c<span class="w"> </span>ci.polyscan.toml<span class="w"> </span>.<span class="w">                   </span><span class="c1"># Read the settings from a named file</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>src/<span class="w"> </span>test/<span class="w"> </span>scripts/build.ts<span class="w">             </span><span class="c1"># Several paths at once</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--medium-threshold<span class="w"> </span><span class="m">15</span><span class="w"> </span>.<span class="w">                 </span><span class="c1"># Count a function above 15 as high risk</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--clone-threshold<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>.<span class="w">                 </span><span class="c1"># Report only clones at or above 90% similarity</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--min-severity<span class="w"> </span>warning<span class="w"> </span>src/<span class="w">             </span><span class="c1"># Leave info-level dead code out of the list</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--exclude<span class="w"> </span><span class="s1">'src/generated/**'</span><span class="w"> </span>.<span class="w">          </span><span class="c1"># Leave a directory out of every analysis</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-tests<span class="w"> </span>.<span class="w">                       </span><span class="c1"># Analyze test files and test code too</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-generated<span class="w"> </span>.<span class="w">                   </span><span class="c1"># Analyze files with a generated-code header too</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>-c<span class="w"> </span>ci.polyscan.toml<span class="w"> </span>.<span class="w">                   </span><span class="c1"># Read the settings from a named file</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>src/<span class="w"> </span>test/<span class="w"> </span>scripts/build.ts<span class="w">             </span><span class="c1"># Several paths at once</span>
 </span></code></pre></div>
 <h2 id="flags">Flags<a class="headerlink" href="#flags" title="Permanent link">&para;</a></h2>
 <table>
@@ -2013,10 +2016,46 @@
 <td>Path for the HTML report file</td>
 </tr>
 <tr>
+<td><code>--low-threshold</code></td>
+<td></td>
+<td><code>9</code></td>
+<td>The highest complexity of the low risk band. When given, it replaces <code>complexity.low_threshold</code> in the configuration file</td>
+</tr>
+<tr>
+<td><code>--medium-threshold</code></td>
+<td></td>
+<td><code>19</code></td>
+<td>The highest complexity of the medium risk band. When given, it replaces <code>complexity.medium_threshold</code> in the configuration file</td>
+</tr>
+<tr>
+<td><code>--clone-threshold</code></td>
+<td></td>
+<td></td>
+<td>The lowest similarity of a reported clone, above 0 and at most 1. Without the flag, each language reports from its lowest <a href="#clone">clone type threshold</a></td>
+</tr>
+<tr>
+<td><code>--clone-group-mode</code></td>
+<td></td>
+<td><code>connected</code></td>
+<td>The algorithm that merges clone pairs into groups. Accepts <code>connected</code>, <code>k_core</code>, <code>star_medoid</code>, <code>complete_linkage</code>, or <code>centroid</code></td>
+</tr>
+<tr>
 <td><code>--min-complexity</code></td>
 <td></td>
 <td><code>1</code></td>
 <td>List only functions with at least this complexity. Scores and summaries still cover every function</td>
+</tr>
+<tr>
+<td><code>--min-cbo</code></td>
+<td></td>
+<td><code>0</code></td>
+<td>List only types with at least this coupling. Scores and summaries still cover every type</td>
+</tr>
+<tr>
+<td><code>--min-severity</code></td>
+<td></td>
+<td><code>info</code></td>
+<td>List only dead code findings of at least this severity. Accepts <code>info</code>, <code>warning</code>, or <code>critical</code>. Scores and summaries still cover every finding</td>
 </tr>
 <tr>
 <td><code>--config</code></td>
@@ -2045,6 +2084,7 @@
 </tbody>
 </table>
 <p>Without <code>--config</code>, polyscan reads the nearest <code>.polyscan.toml</code> in the first path or a directory above it. The file sets the complexity thresholds, the files to leave out and whether test code is analyzed for every language, and a flag takes precedence over it. See <a href="../../configuration/#how-polyscan-finds-your-config-file">how polyscan finds your config file</a>. A configuration error ends the command with exit code 1.</p>
+<p>The threshold flags are of two kinds. <code>--low-threshold</code>, <code>--medium-threshold</code>, <code>--clone-threshold</code> and <code>--clone-group-mode</code> change what the analysis finds, so they can change the health score. <code>--min-complexity</code>, <code>--min-cbo</code> and <code>--min-severity</code> only shorten the lists of the report. Each threshold flag applies to every language that runs its analysis.</p>
 <h2 id="language-coverage">Language coverage<a class="headerlink" href="#language-coverage" title="Permanent link">&para;</a></h2>
 <p>The language of each file is detected from its extension. Complexity and clone detection cover every supported language. Dependency analysis covers Go, Rust, Java and JavaScript/TypeScript. Coupling (CBO) covers Go, Rust, Java and JavaScript/TypeScript, and cohesion (LCOM4) covers Go, Rust and Java. Dead code exists for JavaScript/TypeScript only, and the health score is computed over the dimensions that ran: a dimension a language does not have is left out, not scored as clean.</p>
 <p>For Go, Rust, C++ and Java, version control, dependency and build output directories are not walked: any directory whose name starts with a dot, and <code>node_modules</code>, <code>vendor</code>, <code>target</code>, <code>build</code>, <code>dist</code> and <code>third_party</code>. A path named on the command line is analyzed whatever it is called. JavaScript/TypeScript additionally skips a longer built-in list and the files its root <code>.gitignore</code> ignores. Further exclusions for every language come from <code>analysis.exclude</code> in the configuration file and from <code>--exclude</code>; see the <a href="../../configuration/reference/#built-in-skips">built-in skips</a>.</p>
@@ -2101,7 +2141,7 @@
 </tbody>
 </table>
 <p>In Go, Rust, C++ and Java, function literals, closures and lambdas are not reported on their own: their decision points count toward the enclosing function, so the Go numbers match gocyclo and the Java numbers match lizard, except for the <code>when</code> guard, which lizard does not count. The methods of a Java anonymous class are reported on their own.</p>
-<p>Functions are assigned a risk level from two thresholds, which are the same for every language and are set by <code>complexity.low_threshold</code> and <code>complexity.medium_threshold</code> in the configuration file:</p>
+<p>Functions are assigned a risk level from two thresholds, which are the same for every language and are set by <code>complexity.low_threshold</code> and <code>complexity.medium_threshold</code> in the configuration file, or by the <code>--low-threshold</code> and <code>--medium-threshold</code> flags:</p>
 <table>
 <thead>
 <tr>
@@ -2196,6 +2236,7 @@
 </tbody>
 </table>
 <p>The six critical reasons come from the control flow graph. The four remaining ones come from the cross-file import and export pass.</p>
+<p>Findings below <code>--min-severity</code> are dropped from the listing, along with the functions and files that have no other finding. The summary and every score still count them.</p>
 <div class="admonition note">
 <p class="admonition-title">Cross-file findings depend on the paths you pass</p>
 <p>The unused-export check can only see the files included in the run. Analyzing <code>src/components/</code> alone reports every export in it as unused, because the importers in the rest of <code>src/</code> were never read. Pass the whole source root when you care about this finding.</p>
@@ -2241,6 +2282,38 @@
 </tbody>
 </table>
 <p>A fragment must be at least 10 lines and 20 syntax tree nodes to be considered, which keeps short boilerplate such as getters out of the results.</p>
+<p><code>--clone-threshold</code> sets the lowest similarity of a reported pair for every language. A pair is reported only when it also reaches the threshold of a clone type, so a value below the lowest type threshold of a language changes nothing for that language: 0.80 for Go, Rust, C++ and Java, and 0.65 for JavaScript/TypeScript. Raising the value removes pairs from the analysis itself, so the duplication figures and the Duplication score change with it.</p>
+<p>Pairs are merged into groups. <code>--clone-group-mode</code> chooses how:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>A group is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>connected</code></td>
+<td>Every fragment that a chain of pairs links together. This is the default</td>
+</tr>
+<tr>
+<td><code>k_core</code></td>
+<td>Fragments that each pair with at least two others of the group</td>
+</tr>
+<tr>
+<td><code>star_medoid</code></td>
+<td>The fragments similar to one central fragment</td>
+</tr>
+<tr>
+<td><code>complete_linkage</code></td>
+<td>Fragments that are all similar to each other</td>
+</tr>
+<tr>
+<td><code>centroid</code></td>
+<td>Fragments added one at a time, each similar to every fragment already in the group</td>
+</tr>
+</tbody>
+</table>
 <p>In Go, Rust, C++ and Java, test code is analyzed for complexity but excluded from clone detection, because test functions share a skeleton by convention: for Go that is <code>*_test.go</code> files; for C++ it is <code>*_test.*</code>, <code>*_tests.*</code>, <code>test_*.*</code> and <code>*Test.*</code> source files and any <code>test</code> or <code>tests</code> directory; for Java it is <code>*Test.java</code>, <code>*Tests.java</code>, <code>*TestCase.java</code> and <code>*IT.java</code> files and any <code>test</code>, <code>tests</code>, <code>javatests</code> or <code>androidTest</code> directory; for Rust it is <code>#[test]</code> functions, items under <code>#[cfg(test)]</code>, <code>tests.rs</code> and <code>*_tests.rs</code> files and any <code>tests</code> directory.</p>
 <h3 id="cbo">Coupling between objects<a class="headerlink" href="#cbo" title="Permanent link">&para;</a></h3>
 <p><em>Go, Rust, Java and JavaScript/TypeScript.</em> Counts how many other types each unit depends on.</p>
@@ -2273,6 +2346,7 @@
 </tr>
 </tbody>
 </table>
+<p>Types below <code>--min-cbo</code> are dropped from the listing. The summary and every score still cover every analyzed type.</p>
 <h3 id="lcom">Cohesion<a class="headerlink" href="#lcom" title="Permanent link">&para;</a></h3>
 <p><em>Go, Rust and Java.</em> Counts the groups that the methods of a type fall into (LCOM4). Two methods are in one group when they use the same field or one calls the other, so a value of 1 means the methods work on shared state and a higher value means the type holds several unrelated sets of methods.</p>
 <p>A Go type is measured over the methods of its package, a Rust type over its <code>impl</code> blocks, and a Java class, enum or record over its own methods. A Java method uses a field when it reads or writes it through <code>this</code> or by its bare name, and the class itself must declare the field, so an inherited field and a field of an enclosing class do not count.</p>
