@@ -75,7 +75,7 @@ Sets the risk bands of cyclomatic complexity. They apply to every language, and 
 
 ### `complexity.low_threshold`
 
-integer &nbsp;&middot;&nbsp; default `9`
+integer &nbsp;&middot;&nbsp; default `9` &nbsp;&middot;&nbsp; flag `--low-threshold`
 
 The highest complexity of the low risk band, inclusive. A function at or below this value is low risk.
 
@@ -83,7 +83,7 @@ Must be at least 1.
 
 ### `complexity.medium_threshold`
 
-integer &nbsp;&middot;&nbsp; default `19`
+integer &nbsp;&middot;&nbsp; default `19` &nbsp;&middot;&nbsp; flag `--medium-threshold`
 
 The highest complexity of the medium risk band, inclusive. A function above it is high risk.
 
@@ -94,6 +94,8 @@ Must be greater than `low_threshold`.
 low_threshold = 10
 medium_threshold = 20
 ```
+
+The `--low-threshold` and `--medium-threshold` flags of `polyscan analyze` each replace their key when you give them. The two values that result must still satisfy the rules above.
 
 The `config` object in the [JSON output](../output/json-schema.md) reports the thresholds a run used.
 
@@ -205,7 +207,7 @@ Earlier polyscan releases read a jscan-era configuration file. Its keys are not 
 | `analysis.recursive` | Nothing |
 | `output.min_complexity` | Use the `--min-complexity` flag of `polyscan analyze` |
 | `output.sort_by` | Nothing |
-| `dead_code.min_severity` | Nothing |
+| `dead_code.min_severity` | Use the `--min-severity` flag of `polyscan analyze` |
 | `dead_code.sort_by` | Nothing |
 | `complexity.report_unchanged` | Nothing |
 
