@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -56,7 +57,7 @@ const astroScriptOpen = "<script"
 var (
 	astroCommentOpen  = []byte("<!--")
 	astroCommentClose = []byte("-->")
-	astroScriptClose  = []byte("</script>")
+	astroScriptClose  = regexp.MustCompile(`</script\s*>`)
 )
 
 // writeAstroModuleScripts appends the module scripts of template to out.
@@ -67,39 +68,55 @@ var (
 func writeAstroModuleScripts(out *bytes.Buffer, template []byte) error {
 	for {
 		start := bytes.IndexByte(template, '<')
-		if start < 0 {
+		if start < 0 || start+1 == len(template) {
 			return nil
 		}
 		template = template[start:]
-		switch {
-		case bytes.HasPrefix(template, astroCommentOpen):
+		if bytes.HasPrefix(template, astroCommentOpen) {
 			_, template, _ = bytes.Cut(template, astroCommentClose)
-		case isAstroScriptOpen(template):
-			attributes, rest, err := cutAstroTagEnd(template[len(astroScriptOpen):])
-			if err != nil {
-				return err
-			}
-			attributes = bytes.TrimSpace(attributes)
-			if selfClosing := bytes.HasSuffix(attributes, []byte("/")); selfClosing {
-				template = rest
-				continue
-			}
-			body, rest, closed := bytes.Cut(rest, astroScriptClose)
-			if !closed {
-				return errors.New("a script element has no closing </script> tag")
-			}
-			template = rest
-			if len(attributes) == 0 {
-				// The semicolon keeps a script from continuing the last
-				// statement of the one before it.
-				out.WriteString(";\n")
-				out.Write(body)
-				out.WriteString("\n")
-			}
-		default:
+			continue
+		}
+		if !isASCIILetter(template[1]) {
 			template = template[1:]
+			continue
+		}
+		// The opening tag of every element is cut whole, so that the text
+		// <script> inside an attribute value does not start an element.
+		script := isAstroScriptOpen(template)
+		tag, rest, closed := cutAstroTagEnd(template)
+		if !closed {
+			if script {
+				return errors.New("the opening tag of a script element has no closing >")
+			}
+			// A < in the text of the template opens no tag.
+			template = template[1:]
+			continue
+		}
+		template = rest
+		if !script {
+			continue
+		}
+		attributes := bytes.TrimSpace(tag[len(astroScriptOpen):])
+		if selfClosing := bytes.HasSuffix(attributes, []byte("/")); selfClosing {
+			continue
+		}
+		end := astroScriptClose.FindIndex(rest)
+		if end == nil {
+			return errors.New("a script element has no closing </script> tag")
+		}
+		template = rest[end[1]:]
+		if len(attributes) == 0 {
+			// The semicolon keeps a script from continuing the last
+			// statement of the one before it.
+			out.WriteString(";\n")
+			out.Write(rest[:end[0]])
+			out.WriteString("\n")
 		}
 	}
+}
+
+func isASCIILetter(c byte) bool {
+	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }
 
 // isAstroScriptOpen reports whether tag starts with the opening tag of a
@@ -111,15 +128,21 @@ func isAstroScriptOpen(tag []byte) bool {
 	return strings.IndexByte(" \t\r\n/>", tag[len(astroScriptOpen)]) >= 0
 }
 
-// cutAstroTagEnd cuts the rest of an opening tag at the `>` that ends it.
-// A `>` inside a quoted attribute value or a `{}` expression does not end it.
-func cutAstroTagEnd(tag []byte) (attributes, rest []byte, err error) {
+// cutAstroTagEnd cuts an opening tag after the `>` that ends it, and reports
+// whether it found one. A `>` inside a quoted attribute value or a `{}`
+// expression does not end the tag. A backslash escapes the next character of
+// a string inside an expression, which is JavaScript, and is an ordinary
+// character of an attribute value, which is HTML.
+func cutAstroTagEnd(source []byte) (tag, rest []byte, closed bool) {
 	var quote byte
 	depth := 0
-	for i, c := range tag {
+	for i := 0; i < len(source); i++ {
+		c := source[i]
 		switch {
 		case quote != 0:
-			if c == quote {
+			if c == '\\' && depth > 0 {
+				i++
+			} else if c == quote {
 				quote = 0
 			}
 		case c == '"' || c == '\'' || c == '`':
@@ -129,8 +152,8 @@ func cutAstroTagEnd(tag []byte) (attributes, rest []byte, err error) {
 		case c == '}':
 			depth--
 		case c == '>' && depth == 0:
-			return tag[:i], tag[i+1:], nil
+			return source[:i], source[i+1:], true
 		}
 	}
-	return nil, nil, errors.New("the opening tag of a script element has no closing >")
+	return nil, nil, false
 }
