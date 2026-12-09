@@ -3,7 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"testing"
 )
@@ -239,6 +242,28 @@ func TestAnalyzeMinCBO(t *testing.T) {
 	if filtered.CBO.Summary.TotalClasses != all.CBO.Summary.TotalClasses {
 		t.Errorf("--min-cbo changed the summary: %d types, want %d",
 			filtered.CBO.Summary.TotalClasses, all.CBO.Summary.TotalClasses)
+	}
+
+	// The HTML report counts the types from the list, so the count must not
+	// follow the filter either.
+	classCount := func(args ...string) string {
+		path := filepath.Join(t.TempDir(), "report.html")
+		args = append([]string{"analyze", "--no-open", "--select", "cbo", "-o", path}, append(args, dir)...)
+		if out, err := run(t, args...); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+		html, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := regexp.MustCompile(`[0-9,]+<small>classes</small>`).Find(html)
+		if count == nil {
+			t.Fatalf("%v: the report has no class count", args)
+		}
+		return string(count)
+	}
+	if got, want := classCount("--min-cbo", "99"), classCount(); got != want {
+		t.Errorf("--min-cbo 99: the HTML report counts %s, want %s", got, want)
 	}
 }
 

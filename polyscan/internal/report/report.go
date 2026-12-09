@@ -287,6 +287,24 @@ func genericCohesion(report *analysis.Report) *domain.LCOMResponse {
 	}
 }
 
+// mergeClasses joins two lists of classes, most coupled first.
+func mergeClasses(generic, javascript []domain.ClassCoupling) []domain.ClassCoupling {
+	classes := make([]domain.ClassCoupling, 0, len(generic)+len(javascript))
+	classes = append(classes, generic...)
+	classes = append(classes, javascript...)
+	sort.SliceStable(classes, func(i, j int) bool {
+		a, b := classes[i], classes[j]
+		if a.Metrics.CouplingCount != b.Metrics.CouplingCount {
+			return a.Metrics.CouplingCount > b.Metrics.CouplingCount
+		}
+		if a.FilePath != b.FilePath {
+			return a.FilePath < b.FilePath
+		}
+		return a.StartLine < b.StartLine
+	})
+	return classes
+}
+
 // genericCoupling converts the generic engine's coupling analysis into the
 // formatter's CBO response.
 func genericCoupling(report *analysis.Report) *domain.CBOResponse {
@@ -314,12 +332,13 @@ func genericCoupling(report *analysis.Report) *domain.CBOResponse {
 		})
 	}
 	return &domain.CBOResponse{
-		Classes:     classes,
-		Summary:     service.SummarizeCoupling(classes, src.FilesAnalyzed, src.TotalClasses-len(classes)),
-		Warnings:    append([]string{}, src.Warnings...),
-		Errors:      []string{},
-		GeneratedAt: time.Now().Format(time.RFC3339),
-		Version:     version.Version,
+		Classes:         classes,
+		AnalyzedClasses: classes,
+		Summary:         service.SummarizeCoupling(classes, src.FilesAnalyzed, src.TotalClasses-len(classes)),
+		Warnings:        append([]string{}, src.Warnings...),
+		Errors:          []string{},
+		GeneratedAt:     time.Now().Format(time.RFC3339),
+		Version:         version.Version,
 		Config: map[string]interface{}{
 			"low_threshold":    coredomain.DefaultCBOLowThreshold,
 			"medium_threshold": coredomain.DefaultCBOMediumThreshold,
@@ -337,27 +356,16 @@ func mergeCoupling(generic, javascript *domain.CBOResponse) *domain.CBOResponse 
 	if javascript == nil {
 		return generic
 	}
-	classes := make([]domain.ClassCoupling, 0, len(generic.Classes)+len(javascript.Classes))
-	classes = append(classes, generic.Classes...)
-	classes = append(classes, javascript.Classes...)
-	sort.SliceStable(classes, func(i, j int) bool {
-		a, b := classes[i], classes[j]
-		if a.Metrics.CouplingCount != b.Metrics.CouplingCount {
-			return a.Metrics.CouplingCount > b.Metrics.CouplingCount
-		}
-		if a.FilePath != b.FilePath {
-			return a.FilePath < b.FilePath
-		}
-		return a.StartLine < b.StartLine
-	})
+	classes := mergeClasses(generic.Classes, javascript.Classes)
 	return &domain.CBOResponse{
-		Classes:     classes,
-		Summary:     service.SummarizeCoupling(classes, generic.Summary.FilesAnalyzed+javascript.Summary.FilesAnalyzed, generic.Summary.TotalClasses+javascript.Summary.TotalClasses-len(classes)),
-		Warnings:    mergeStrings(generic.Warnings, javascript.Warnings),
-		Errors:      mergeStrings(generic.Errors, javascript.Errors),
-		GeneratedAt: javascript.GeneratedAt,
-		Version:     javascript.Version,
-		Config:      javascript.Config,
+		Classes:         classes,
+		AnalyzedClasses: mergeClasses(generic.AnalyzedClasses, javascript.AnalyzedClasses),
+		Summary:         service.SummarizeCoupling(classes, generic.Summary.FilesAnalyzed+javascript.Summary.FilesAnalyzed, generic.Summary.TotalClasses+javascript.Summary.TotalClasses-len(classes)),
+		Warnings:        mergeStrings(generic.Warnings, javascript.Warnings),
+		Errors:          mergeStrings(generic.Errors, javascript.Errors),
+		GeneratedAt:     javascript.GeneratedAt,
+		Version:         javascript.Version,
+		Config:          javascript.Config,
 	}
 }
 

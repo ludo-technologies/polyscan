@@ -114,6 +114,7 @@ func filterFunctions(complexity *jsdomain.ComplexityResponse, minComplexity int)
 }
 
 // filterClasses drops the listed types coupled to fewer than minCBO others.
+// AnalyzedClasses keeps them for the figures of the report.
 func filterClasses(coupling *jsdomain.CBOResponse, minCBO int) {
 	if coupling == nil {
 		return
