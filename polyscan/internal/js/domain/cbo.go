@@ -106,6 +106,11 @@ type CBOResponse struct {
 	Classes []ClassCoupling `json:"classes" yaml:"classes"`
 	Summary CBOSummary      `json:"summary" yaml:"summary"`
 
+	// AnalyzedClasses lists every class Classes held before the report
+	// filters. The figures a report derives from the list of classes read
+	// it, so a filter only limits which classes the report lists.
+	AnalyzedClasses []ClassCoupling `json:"-" yaml:"-"`
+
 	// Warnings and issues
 	Warnings []string `json:"warnings" yaml:"warnings"`
 	Errors   []string `json:"errors" yaml:"errors"`

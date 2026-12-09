@@ -117,13 +117,14 @@ func (s *CBOServiceImpl) buildResponse(ctx context.Context, results []fileAnalys
 	summary := SummarizeCoupling(allClasses, filesProcessed, 0)
 
 	return &domain.CBOResponse{
-		Classes:     sortedClasses,
-		Summary:     summary,
-		Warnings:    warnings,
-		Errors:      errors,
-		GeneratedAt: time.Now().Format(time.RFC3339),
-		Version:     version.Version,
-		Config:      s.buildConfigForResponse(config, req),
+		Classes:         sortedClasses,
+		AnalyzedClasses: allClasses,
+		Summary:         summary,
+		Warnings:        warnings,
+		Errors:          errors,
+		GeneratedAt:     time.Now().Format(time.RFC3339),
+		Version:         version.Version,
+		Config:          s.buildConfigForResponse(config, req),
 	}, nil
 }
 

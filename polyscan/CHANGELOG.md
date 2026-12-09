@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Threshold flags for `polyscan analyze`, each applied to every language that runs its analysis. `--low-threshold` and `--medium-threshold` set the complexity risk bands and replace `complexity.low_threshold` and `complexity.medium_threshold` of the configuration file. `--clone-threshold` sets the lowest similarity of a reported clone, and `--clone-group-mode` chooses the algorithm that merges clone pairs into groups: `connected`, `k_core`, `star_medoid`, `complete_linkage` or `centroid`. These four flags change what the analysis finds, so they can change the health score. `--min-cbo` lists only the types with at least the given coupling, and `--min-severity` lists only the dead code findings of at least the given severity. Like `--min-complexity`, these two only shorten the lists of the report, and the summaries and every score still cover everything analyzed. Before, `--min-complexity` was the only threshold flag (#189)
+
 ### Fixed
 
 - An import inside a `<script>` element of an Astro template counts as a use of the export it names. Astro bundles a `<script>` element that has no attribute as a module, so polyscan now reads the imports of such an element together with those of the component script. An element with an attribute, such as `is:inline` or `type="application/ld+json"`, is not a module and is not read. Before, an export that only such an element imported was reported as unused. A `<script>` element without its closing tag cannot be read, so the unused export and orphan file checks do not run, as with a component script without its closing `---` line (#257)

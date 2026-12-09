@@ -88,6 +88,35 @@ func DefaultConfig() Config {
 	}
 }
 
+// Overrides replaces the settings that the detectors of every language
+// share. A zero field keeps the detector's own default.
+type Overrides struct {
+	// SimilarityThreshold is the lowest similarity reported.
+	SimilarityThreshold float64
+	// GroupingMode is the algorithm that merges pairs into groups.
+	GroupingMode coreclone.GroupingMode
+}
+
+// GroupingModes are the algorithms Overrides accepts.
+var GroupingModes = []coreclone.GroupingMode{
+	coreclone.ModeConnected,
+	coreclone.ModeKCore,
+	coreclone.ModeStarMedoid,
+	coreclone.ModeCompleteLinkage,
+	coreclone.ModeCentroid,
+}
+
+// With returns the configuration with the overrides laid over it.
+func (c Config) With(overrides Overrides) Config {
+	if overrides.SimilarityThreshold > 0 {
+		c.SimilarityThreshold = overrides.SimilarityThreshold
+	}
+	if overrides.GroupingMode != "" {
+		c.Grouping.Mode = overrides.GroupingMode
+	}
+	return c
+}
+
 // Pair is a reported clone pair.
 type Pair struct {
 	ID         int              `json:"id"`

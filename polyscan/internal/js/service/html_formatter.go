@@ -649,7 +649,7 @@ func countClasses(cbo *domain.CBOResponse, lcom *domain.LCOMResponse) int {
 		return language + "\x00" + classUnit(language, path) + "\x00" + name
 	}
 	if cbo != nil {
-		for _, class := range cbo.Classes {
+		for _, class := range cbo.AnalyzedClasses {
 			seen[key(class.Language, class.FilePath, class.Name)] = true
 		}
 	}
@@ -1190,7 +1190,7 @@ func buildReportClasses(summary *domain.AnalyzeSummary, cbo *domain.CBOResponse,
 			reportKV{Key: "Medium coupling", Value: formatThousands(cbo.Summary.MediumRiskClasses)},
 			reportKV{Key: "Average CBO", Value: fmt.Sprintf("%.2f", cbo.Summary.AverageCBO)},
 		)
-		if top := mostCoupledClass(cbo.Classes); top != nil {
+		if top := mostCoupledClass(cbo.AnalyzedClasses); top != nil {
 			classes.Facts = append(classes.Facts, reportKV{
 				Key:   "Most coupled",
 				Value: fmt.Sprintf("%s (%d)", top.Name, top.Metrics.CouplingCount),

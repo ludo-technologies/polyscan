@@ -18,6 +18,9 @@ polyscan analyze --format text src/                      # Text to standard outp
 polyscan analyze --no-open src/                          # HTML report, no browser
 polyscan analyze -o reports/quality.html src/            # Custom output path
 polyscan analyze --min-complexity 10 .                   # List only functions at or above 10
+polyscan analyze --medium-threshold 15 .                 # Count a function above 15 as high risk
+polyscan analyze --clone-threshold 0.9 .                 # Report only clones at or above 90% similarity
+polyscan analyze --min-severity warning src/             # Leave info-level dead code out of the list
 polyscan analyze --exclude 'src/generated/**' .          # Leave a directory out of every analysis
 polyscan analyze --include-tests .                       # Analyze test files and test code too
 polyscan analyze --include-generated .                   # Analyze files with a generated-code header too
@@ -33,13 +36,21 @@ polyscan analyze src/ test/ scripts/build.ts             # Several paths at once
 | `--format` | `-f` | `html` | Output format. Accepts `html`, `json`, or `text` |
 | `--no-open` | | `false` | Write the HTML report without opening a browser |
 | `--output` | `-o` | `polyscan-report.html` | Path for the HTML report file |
+| `--low-threshold` | | `9` | The highest complexity of the low risk band. When given, it replaces `complexity.low_threshold` in the configuration file |
+| `--medium-threshold` | | `19` | The highest complexity of the medium risk band. When given, it replaces `complexity.medium_threshold` in the configuration file |
+| `--clone-threshold` | | | The lowest similarity of a reported clone, above 0 and at most 1. Without the flag, each language reports from its lowest [clone type threshold](#clone) |
+| `--clone-group-mode` | | `connected` | The algorithm that merges clone pairs into groups. Accepts `connected`, `k_core`, `star_medoid`, `complete_linkage`, or `centroid` |
 | `--min-complexity` | | `1` | List only functions with at least this complexity. Scores and summaries still cover every function |
+| `--min-cbo` | | `0` | List only types with at least this coupling. Scores and summaries still cover every type |
+| `--min-severity` | | `info` | List only dead code findings of at least this severity. Accepts `info`, `warning`, or `critical`. Scores and summaries still cover every finding |
 | `--config` | `-c` | | The `.polyscan.toml` file to read. Skips discovery. The file must exist |
 | `--exclude` | | | Files and directories to leave out, comma-separated or repeated. A glob without a slash matches a file name or a directory name anywhere on the path. A glob with a slash matches a path relative to the analyzed directory, with `**` for any number of segments. The patterns are added to those of the configuration file |
 | `--include-tests` | | `false` | Analyze test files and test code, which are left out by default. When given, it replaces `analysis.include_tests` in the configuration file |
 | `--include-generated` | | `false` | Analyze files with a generated-code header, which are left out by default. When given, it replaces `analysis.include_generated` in the configuration file |
 
 Without `--config`, polyscan reads the nearest `.polyscan.toml` in the first path or a directory above it. The file sets the complexity thresholds, the files to leave out and whether test code is analyzed for every language, and a flag takes precedence over it. See [how polyscan finds your config file](../configuration/index.md#how-polyscan-finds-your-config-file). A configuration error ends the command with exit code 1.
+
+The threshold flags are of two kinds. `--low-threshold`, `--medium-threshold`, `--clone-threshold` and `--clone-group-mode` change what the analysis finds, so they can change the health score. `--min-complexity`, `--min-cbo` and `--min-severity` only shorten the lists of the report. Each threshold flag applies to every language that runs its analysis.
 
 ## Language coverage
 
@@ -94,7 +105,7 @@ The other languages count decision points the same way on their own constructs:
 
 In Go, Rust, C++ and Java, function literals, closures and lambdas are not reported on their own: their decision points count toward the enclosing function, so the Go numbers match gocyclo and the Java numbers match lizard, except for the `when` guard, which lizard does not count. The methods of a Java anonymous class are reported on their own.
 
-Functions are assigned a risk level from two thresholds, which are the same for every language and are set by `complexity.low_threshold` and `complexity.medium_threshold` in the configuration file:
+Functions are assigned a risk level from two thresholds, which are the same for every language and are set by `complexity.low_threshold` and `complexity.medium_threshold` in the configuration file, or by the `--low-threshold` and `--medium-threshold` flags:
 
 | Risk | Condition | Default range |
 | --- | --- | --- |
@@ -129,6 +140,8 @@ Every finding carries a reason code and a severity. The full set is:
 
 The six critical reasons come from the control flow graph. The four remaining ones come from the cross-file import and export pass.
 
+Findings below `--min-severity` are dropped from the listing, along with the functions and files that have no other finding. The summary and every score still count them.
+
 !!! note "Cross-file findings depend on the paths you pass"
 
     The unused-export check can only see the files included in the run. Analyzing `src/components/` alone reports every export in it as unused, because the importers in the rest of `src/` were never read. Pass the whole source root when you care about this finding.
@@ -149,6 +162,18 @@ Clones are graded by how much the copies differ:
 | Type 4 | Different code that computes the same thing | 0.65 | Yes (JS/TS only) |
 
 A fragment must be at least 10 lines and 20 syntax tree nodes to be considered, which keeps short boilerplate such as getters out of the results.
+
+`--clone-threshold` sets the lowest similarity of a reported pair for every language. A pair is reported only when it also reaches the threshold of a clone type, so a value below the lowest type threshold of a language changes nothing for that language: 0.80 for Go, Rust, C++ and Java, and 0.65 for JavaScript/TypeScript. Raising the value removes pairs from the analysis itself, so the duplication figures and the Duplication score change with it.
+
+Pairs are merged into groups. `--clone-group-mode` chooses how:
+
+| Mode | A group is |
+| --- | --- |
+| `connected` | Every fragment that a chain of pairs links together. This is the default |
+| `k_core` | Fragments that each pair with at least two others of the group |
+| `star_medoid` | The fragments similar to one central fragment |
+| `complete_linkage` | Fragments that are all similar to each other |
+| `centroid` | Fragments added one at a time, each similar to every fragment already in the group |
 
 In Go, Rust, C++ and Java, test code is analyzed for complexity but excluded from clone detection, because test functions share a skeleton by convention: for Go that is `*_test.go` files; for C++ it is `*_test.*`, `*_tests.*`, `test_*.*` and `*Test.*` source files and any `test` or `tests` directory; for Java it is `*Test.java`, `*Tests.java`, `*TestCase.java` and `*IT.java` files and any `test`, `tests`, `javatests` or `androidTest` directory; for Rust it is `#[test]` functions, items under `#[cfg(test)]`, `tests.rs` and `*_tests.rs` files and any `tests` directory.
 
@@ -171,6 +196,8 @@ For JavaScript/TypeScript the dependencies come in four kinds: imports, `new` ex
 | Low | CBO ≤ 3 |
 | Medium | 3 < CBO ≤ 7 |
 | High | CBO > 7 |
+
+Types below `--min-cbo` are dropped from the listing. The summary and every score still cover every analyzed type.
 
 ### Cohesion {#lcom}
 

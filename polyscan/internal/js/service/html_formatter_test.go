@@ -497,7 +497,7 @@ func TestCountClassesScopesTypesPerLanguage(t *testing.T) {
 	cohesion := func(language, path, name string) domain.ClassCohesion {
 		return domain.ClassCohesion{Name: name, FilePath: path, Language: language}
 	}
-	cbo := &domain.CBOResponse{Classes: []domain.ClassCoupling{
+	cbo := &domain.CBOResponse{AnalyzedClasses: []domain.ClassCoupling{
 		// A Go type is one over its package: coupling places it in the
 		// declaring file, cohesion in the first file with a method.
 		coupling("Go", "pkg/server.go", "Server"),
