@@ -2,7 +2,7 @@ package parser
 
 import "testing"
 
-func TestAstroFrontmatter(t *testing.T) {
+func TestAstroScripts(t *testing.T) {
 	tests := []struct {
 		name    string
 		source  string
@@ -16,11 +16,25 @@ func TestAstroFrontmatter(t *testing.T) {
 		{"no script", "<p>a --- b</p>\n---\n", "", false},
 		{"dashes inside the script", "---\nconst s = '---';\n---\n", "const s = '---';\n", false},
 		{"no closing line", "---\nconst x = 1;\n<p/>", "", true},
+
+		{"script element", "---\nconst x = 1;\n---\n<nav></nav>\n<script>\n  import { a } from './a';\n</script>\n", "const x = 1;\n;\n\n  import { a } from './a';\n\n", false},
+		{"script element without a component script", "<script>a()</script><script >b()</script>", ";\na()\n;\nb()\n", false},
+		{"src attribute", "<script src=\"./a.ts\"></script><script src='./b.ts' /><script>c()</script>", ";\nc()\n", false},
+		{"inline script", "<script is:inline>window.a = 1 <</script>", "", false},
+		{"inline script with src", "<script is:inline src=\"/a.js\"></script>", "", false},
+		{"typed script", "<script type=\"application/ld+json\">{\"a\": 1}</script>", "", false},
+		{"expression attribute", "<script define:vars={{ a: '>' }}>a</script>", "", false},
+		{"markup inside a script", "<script>const s = '<script>';</script><p/>", ";\nconst s = '<script>';\n", false},
+		{"commented script", "<!-- <script>a()</script> --><script>b()</script>", ";\nb()\n", false},
+		{"unclosed comment", "<!-- <script>a()", "", false},
+		{"longer tag name", "<scripted>a()</scripted>", "", false},
+		{"no closing tag", "<script>a()", "", true},
+		{"unclosed opening tag", "<script src=\"./a.ts\"", "", true},
 	}
 	for _, tt := range tests {
-		got, err := AstroFrontmatter([]byte(tt.source))
+		got, err := AstroScripts([]byte(tt.source))
 		if (err != nil) != tt.wantErr || string(got) != tt.want {
-			t.Errorf("%s: AstroFrontmatter = %q, %v, want %q, error %v", tt.name, got, err, tt.want, tt.wantErr)
+			t.Errorf("%s: AstroScripts = %q, %v, want %q, error %v", tt.name, got, err, tt.want, tt.wantErr)
 		}
 	}
 }
