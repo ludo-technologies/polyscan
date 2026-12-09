@@ -34,7 +34,7 @@ It does not read `tsconfig.json`, but it resolves imports that start with `@/` o
 
 ### Does polyscan support Astro components?
 
-Partly. polyscan does not measure `.astro` files, but the dead code analysis reads the imports of each component script, so an export that only a component imports is not reported as unused. See [the TypeScript guide](guides/typescript-projects.md#astro).
+Partly. polyscan does not measure `.astro` files, but the dead code analysis reads the imports of each component script and of each `<script>` element that Astro bundles, so an export that only a component imports is not reported as unused. See [the TypeScript guide](guides/typescript-projects.md#astro).
 
 ### Does polyscan support Vue single-file components?
 

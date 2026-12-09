@@ -1145,23 +1145,26 @@ func TestAnalyzeReadsAstroComponents(t *testing.T) {
 		// The component script returns and awaits at the top level, as Astro allows.
 		"site/src/components/Card.astro": "---\r\nimport { CARD, label } from '../lib/styles';\r\nif (!Astro.props.id) return Astro.redirect('/');\r\nconst data = await fetch('/x');\r\n---\r\n<p class={CARD}>{label()}</p>\n",
 		"site/src/layouts/Plain.astro":   "<slot />\n",
-		"site/src/lib/styles.ts":         "export const CARD = 'card';\nexport function label() { return 'card'; }\nexport const genuinelyUnused = '';\n",
-		"site/src/pages/api/ping.ts":     "export const prerender = false;\nexport const GET = () => new Response('ok');\nexport const endpointExtra = '';\n",
-		"site/src/middleware.ts":         "export const onRequest = (ctx, next) => next();\n",
-		"site/src/content.config.ts":     "export const collections = {};\n",
-		"other/src/middleware.ts":        "export const onRequest = () => 'not Astro';\n",
+		// Astro bundles the first script element and leaves the second as written.
+		"site/src/components/Nav.astro": "---\n---\n<nav></nav>\n<script>\n  import { initMenu } from \"../lib/menu\";\n  initMenu();\n</script>\n<script is:inline>\n  import { inlineOnly } from \"../lib/menu\";\n</script>\n",
+		"site/src/lib/menu.ts":          "export function initMenu() {}\nexport function inlineOnly() {}\n",
+		"site/src/lib/styles.ts":        "export const CARD = 'card';\nexport function label() { return 'card'; }\nexport const genuinelyUnused = '';\n",
+		"site/src/pages/api/ping.ts":    "export const prerender = false;\nexport const GET = () => new Response('ok');\nexport const endpointExtra = '';\n",
+		"site/src/middleware.ts":        "export const onRequest = (ctx, next) => next();\n",
+		"site/src/content.config.ts":    "export const collections = {};\n",
+		"other/src/middleware.ts":       "export const onRequest = () => 'not Astro';\n",
 	})
 	out, err := run(t, "analyze", "--select", "deadcode", "--format", "json", dir)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	for _, used := range []string{"CARD", "label", "prerender", "GET", "collections"} {
+	for _, used := range []string{"CARD", "label", "initMenu", "prerender", "GET", "collections"} {
 		if strings.Contains(out, "'"+used+"' is not imported") {
 			t.Errorf("%s is reported as unused", used)
 		}
 	}
 	// onRequest is read by Astro in site and by nothing in other.
-	for _, unused := range []string{"genuinelyUnused", "endpointExtra", "onRequest"} {
+	for _, unused := range []string{"genuinelyUnused", "inlineOnly", "endpointExtra", "onRequest"} {
 		if got := strings.Count(out, "'"+unused+"' is not imported"); got != 1 {
 			t.Errorf("%s is reported %d times, want 1", unused, got)
 		}

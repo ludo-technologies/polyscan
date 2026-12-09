@@ -211,8 +211,8 @@ func (f *ProjectFile) load() {
 		return
 	}
 	if parser.IsAstroFile(f.Path) {
-		// Only the component script is JavaScript.
-		if content, err = parser.AstroFrontmatter(content); err != nil {
+		// Only the component script and the module scripts are JavaScript.
+		if content, err = parser.AstroScripts(content); err != nil {
 			f.ParseErr = err
 			return
 		}

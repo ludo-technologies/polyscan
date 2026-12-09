@@ -158,7 +158,7 @@ A tool such as ESLint, Vitest, or Tailwind CSS loads its config file by name, so
 
 ### Astro
 
-polyscan does not analyze `.astro` files, but the dead code analysis reads the imports of each component script, which is the TypeScript between the two `---` lines at the top of the file. An export that only a component imports is therefore not reported as unused, and a file that only a component imports is not an orphan. An import inside a `<script>` element of the template is not read, so an export used only there is still reported.
+polyscan does not analyze `.astro` files, but the dead code analysis reads the imports of each component script, which is the TypeScript between the two `---` lines at the top of the file. It also reads the imports of each `<script>` element of the template that has no attribute, because Astro bundles such an element as a module. An export that only a component imports is therefore not reported as unused, and a file that only a component imports is not an orphan. A `<script>` element with an attribute, such as `is:inline` or `type="application/ld+json"`, is not a module and is not read.
 
 Astro reads several exports because of the location of the file that holds them. In a directory named `src` that holds an `.astro` file, these exports are exempt from the unused-export findings:
 
@@ -167,7 +167,7 @@ Astro reads several exports because of the location of the file that holds them.
 - In `content.config` or `content/config`: `collections`.
 - In `actions/index`: `server`.
 
-When a component script cannot be read, for example because its closing `---` line is missing, the cross-file checks do not run, as with any file that cannot be parsed.
+When a component cannot be read, for example because the closing `---` line of its component script or the closing tag of a `<script>` element is missing, the cross-file checks do not run, as with any file that cannot be parsed.
 
 Add `.astro` to your exclude list.
 
