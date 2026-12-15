@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `Cargo.toml` or a `.polyscan.toml` that starts with a UTF-8 byte order mark is read. Some Windows editors write the mark, and Cargo accepts a manifest that has one. Before, the run failed with `toml: invalid character at start of key: ï`
+
 - An import inside a `<script>` element of an Astro template counts as a use of the export it names. Astro bundles a `<script>` element that has no attribute as a module, so polyscan now reads the imports of such an element together with those of the component script. An element with an attribute, such as `is:inline` or `type="application/ld+json"`, is not a module and is not read. Before, an export that only such an element imported was reported as unused. A `<script>` element without its closing tag cannot be read, so the unused export and orphan file checks do not run, as with a component script without its closing `---` line (#257)
 
 - A TypeScript file that holds an angle-bracket type assertion, such as `<number>raw`, is parsed. Files with the `.ts`, `.mts` and `.cts` extensions and Astro component scripts are now read as TypeScript without JSX, and only `.tsx` files are read as TypeScript with JSX, which is the rule TypeScript itself follows. Before, every TypeScript file was read as TSX, so the assertion was a syntax error, the file was skipped, and the skipped file turned off the unused export and orphan file checks for the whole run (#258)
