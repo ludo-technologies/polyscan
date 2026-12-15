@@ -173,6 +173,10 @@ func discover(target string) (string, error) {
 	}
 }
 
+// utf8BOM is the byte order mark some editors put at the start of a file,
+// which the TOML decoder does not accept.
+var utf8BOM = []byte("\xef\xbb\xbf")
+
 // read parses and validates one file over the defaults, so a key the file
 // leaves out keeps its default.
 func read(path string) (*Config, error) {
@@ -181,7 +185,7 @@ func read(path string) (*Config, error) {
 		return nil, fmt.Errorf("read configuration: %w", err)
 	}
 	cfg := Default()
-	decoder := toml.NewDecoder(bytes.NewReader(content))
+	decoder := toml.NewDecoder(bytes.NewReader(bytes.TrimPrefix(content, utf8BOM)))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(cfg); err != nil {
 		var strict *toml.StrictMissingError

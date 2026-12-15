@@ -115,6 +115,19 @@ func TestLoadExplicitPath(t *testing.T) {
 	}
 }
 
+func TestLoadAcceptsByteOrderMark(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, FileName), "\xef\xbb\xbf[check]\nmax_complexity = 15\n")
+
+	cfg, err := Load("", root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Check.MaxComplexity != 15 {
+		t.Errorf("max_complexity = %d, want 15", cfg.Check.MaxComplexity)
+	}
+}
+
 func TestLoadRejectsInvalidFiles(t *testing.T) {
 	for name, tc := range map[string]struct {
 		content string

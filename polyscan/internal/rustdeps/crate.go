@@ -1,6 +1,7 @@
 package rustdeps
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path"
@@ -104,9 +105,13 @@ func binPaths(m manifest) []string {
 	return paths
 }
 
+// utf8BOM is the byte order mark some editors put at the start of a file.
+// Cargo reads a manifest that has one, and the TOML decoder does not.
+var utf8BOM = []byte("\xef\xbb\xbf")
+
 func parseManifest(content []byte) (*Crate, error) {
 	var m manifest
-	if err := toml.Unmarshal(content, &m); err != nil {
+	if err := toml.Unmarshal(bytes.TrimPrefix(content, utf8BOM), &m); err != nil {
 		return nil, err
 	}
 	if m.Package == nil {

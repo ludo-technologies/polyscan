@@ -66,7 +66,8 @@ test-util = { path = "../test-util" }
 [target.'cfg(unix)'.dependencies]
 sys = { package = "net-sys", path = "../sys" }
 `,
-		"crates/renamed/Cargo.toml":      "[package]\nname = \"renamed\"\n\n[lib]\nname = \"other\"\npath = \"src/tool.rs\"\n\n[[bin]]\nname = \"cli\"\n\n[[bin]]\nname = \"main\"\npath = \"./main.rs\"\n",
+		// A byte order mark at the start, as some Windows editors write.
+		"crates/renamed/Cargo.toml":      "\xef\xbb\xbf[package]\nname = \"renamed\"\n\n[lib]\nname = \"other\"\npath = \"src/tool.rs\"\n\n[[bin]]\nname = \"cli\"\n\n[[bin]]\nname = \"main\"\npath = \"./main.rs\"\n",
 		"crates/net-core/src/lib.rs":     "",
 		"crates/renamed/src/bin/main.rs": "",
 	}
