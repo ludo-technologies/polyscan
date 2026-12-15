@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
 ### Added
 
 - Threshold flags for `polyscan analyze`, each applied to every language that runs its analysis. `--low-threshold` and `--medium-threshold` set the complexity risk bands and replace `complexity.low_threshold` and `complexity.medium_threshold` of the configuration file. `--clone-threshold` sets the lowest similarity of a reported clone, and `--clone-group-mode` chooses the algorithm that merges clone pairs into groups: `connected`, `k_core`, `star_medoid`, `complete_linkage` or `centroid`. These four flags change what the analysis finds, so they can change the health score. `--min-cbo` lists only the types with at least the given coupling, and `--min-severity` lists only the dead code findings of at least the given severity. Like `--min-complexity`, these two only shorten the lists of the report, and the summaries and every score still cover everything analyzed. Before, `--min-complexity` was the only threshold flag (#189)
