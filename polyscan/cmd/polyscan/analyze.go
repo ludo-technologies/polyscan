@@ -62,12 +62,14 @@ covers Go, Rust and Java; dead code exists for JavaScript/TypeScript only. The
 health score is computed over the dimensions that ran: a dimension a language
 does not have is left out, not scored as clean.
 
-Test files and test code are left out of every analysis unless --include-tests
-is given: Go *_test.go; Rust #[test] functions, #[cfg(test)] items, tests.rs,
-*_tests.rs and tests/; C++ *_test.*, *_tests.*, test_*.*, *Test.*, test/ and
-tests/; Java *Test.java, *Tests.java, *TestCase.java, *IT.java, test/, tests/,
-javatests/ and androidTest/; JavaScript/TypeScript *.test.*, *.spec.* and
-__tests__/.
+Test files and test code are left out of every analysis by default: Go
+*_test.go; Rust #[test] functions, #[cfg(test)] items, tests.rs, *_tests.rs
+and tests/; C++ *_test.*, *_tests.*, test_*.*, *Test.*, test/ and tests/; Java
+*Test.java, *Tests.java, *TestCase.java, *IT.java, test/, tests/, javatests/
+and androidTest/; JavaScript/TypeScript *.test.*, *.spec.* and __tests__/.
+With --include-tests, test code is analyzed for complexity and dead code. It
+still stays out of clone detection, cohesion, coupling and dependency
+analysis.
 
 A file that declares itself generated is left out as well unless
 --include-generated is given: one whose leading comment holds the line
@@ -95,7 +97,7 @@ Examples:
   polyscan analyze --medium-threshold 15 .  # Count a function above 15 as high risk
   polyscan analyze --clone-threshold 0.9 .  # Report only clones at or above 90% similarity
   polyscan analyze --exclude 'src/generated/**' .  # Leave a directory out of every analysis
-  polyscan analyze --include-tests .        # Analyze test files and test code too
+  polyscan analyze --include-tests .        # Complexity and dead code of test code too
   polyscan analyze --include-generated .    # Analyze files with a generated-code header too
   polyscan analyze -c ci.polyscan.toml .    # Read the settings from ci.polyscan.toml`,
 		Args: cobra.MinimumNArgs(1),
