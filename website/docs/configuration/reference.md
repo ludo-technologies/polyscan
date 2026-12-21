@@ -34,7 +34,7 @@ When you also pass `--exclude` on the command line, both sets of patterns apply.
 
 boolean &nbsp;&middot;&nbsp; default `false` &nbsp;&middot;&nbsp; flag `--include-tests`
 
-Analyze test files and test code too. By default they are left out of every analysis. The output of `polyscan analyze --help` lists what counts as test code in each language.
+Analyze test files and test code for complexity and dead code. By default they are left out of every analysis. With this setting they still stay out of clone detection, cohesion, coupling and dependency analysis: test functions share a skeleton by convention, and the types and imports of a test describe the tests, not the code under test. The output of `polyscan analyze --help` lists what counts as test code in each language.
 
 ```toml
 [analysis]

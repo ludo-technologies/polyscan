@@ -22,7 +22,7 @@ polyscan analyze --medium-threshold 15 .                 # Count a function abov
 polyscan analyze --clone-threshold 0.9 .                 # Report only clones at or above 90% similarity
 polyscan analyze --min-severity warning src/             # Leave info-level dead code out of the list
 polyscan analyze --exclude 'src/generated/**' .          # Leave a directory out of every analysis
-polyscan analyze --include-tests .                       # Analyze test files and test code too
+polyscan analyze --include-tests .                       # Complexity and dead code of test code too
 polyscan analyze --include-generated .                   # Analyze files with a generated-code header too
 polyscan analyze -c ci.polyscan.toml .                   # Read the settings from a named file
 polyscan analyze src/ test/ scripts/build.ts             # Several paths at once
@@ -45,7 +45,7 @@ polyscan analyze src/ test/ scripts/build.ts             # Several paths at once
 | `--min-severity` | | `info` | List only dead code findings of at least this severity. Accepts `info`, `warning`, or `critical`. Scores and summaries still cover every finding |
 | `--config` | `-c` | | The `.polyscan.toml` file to read. Skips discovery. The file must exist |
 | `--exclude` | | | Files and directories to leave out, comma-separated or repeated. A glob without a slash matches a file name or a directory name anywhere on the path. A glob with a slash matches a path relative to the analyzed directory, with `**` for any number of segments. The patterns are added to those of the configuration file |
-| `--include-tests` | | `false` | Analyze test files and test code, which are left out by default. When given, it replaces `analysis.include_tests` in the configuration file |
+| `--include-tests` | | `false` | Analyze test files and test code, which are left out by default, for complexity and dead code. They still stay out of clone detection, cohesion, coupling and dependency analysis. When given, it replaces `analysis.include_tests` in the configuration file |
 | `--include-generated` | | `false` | Analyze files with a generated-code header, which are left out by default. When given, it replaces `analysis.include_generated` in the configuration file |
 
 Without `--config`, polyscan reads the nearest `.polyscan.toml` in the first path or a directory above it. The file sets the complexity thresholds, the files to leave out and whether test code is analyzed for every language, and a flag takes precedence over it. See [how polyscan finds your config file](../configuration/index.md#how-polyscan-finds-your-config-file). A configuration error ends the command with exit code 1.
