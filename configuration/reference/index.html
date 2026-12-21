@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/icon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2103,7 +2103,7 @@
 <p>When you also pass <code>--exclude</code> on the command line, both sets of patterns apply.</p>
 <h3 id="analysisinclude_tests"><code>analysis.include_tests</code><a class="headerlink" href="#analysisinclude_tests" title="Permanent link">&para;</a></h3>
 <p>boolean &nbsp;&middot;&nbsp; default <code>false</code> &nbsp;&middot;&nbsp; flag <code>--include-tests</code></p>
-<p>Analyze test files and test code too. By default they are left out of every analysis. The output of <code>polyscan analyze --help</code> lists what counts as test code in each language.</p>
+<p>Analyze test files and test code for complexity and dead code. By default they are left out of every analysis. With this setting they still stay out of clone detection, cohesion, coupling and dependency analysis: test functions share a skeleton by convention, and the types and imports of a test describe the tests, not the code under test. The output of <code>polyscan analyze --help</code> lists what counts as test code in each language.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[analysis]</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">include_tests</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 </span></code></pre></div>

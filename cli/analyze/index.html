@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/icon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1975,7 +1975,7 @@
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--clone-threshold<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>.<span class="w">                 </span><span class="c1"># Report only clones at or above 90% similarity</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--min-severity<span class="w"> </span>warning<span class="w"> </span>src/<span class="w">             </span><span class="c1"># Leave info-level dead code out of the list</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--exclude<span class="w"> </span><span class="s1">'src/generated/**'</span><span class="w"> </span>.<span class="w">          </span><span class="c1"># Leave a directory out of every analysis</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-tests<span class="w"> </span>.<span class="w">                       </span><span class="c1"># Analyze test files and test code too</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-tests<span class="w"> </span>.<span class="w">                       </span><span class="c1"># Complexity and dead code of test code too</span>
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--include-generated<span class="w"> </span>.<span class="w">                   </span><span class="c1"># Analyze files with a generated-code header too</span>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>-c<span class="w"> </span>ci.polyscan.toml<span class="w"> </span>.<span class="w">                   </span><span class="c1"># Read the settings from a named file</span>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>src/<span class="w"> </span>test/<span class="w"> </span>scripts/build.ts<span class="w">             </span><span class="c1"># Several paths at once</span>
@@ -2073,7 +2073,7 @@
 <td><code>--include-tests</code></td>
 <td></td>
 <td><code>false</code></td>
-<td>Analyze test files and test code, which are left out by default. When given, it replaces <code>analysis.include_tests</code> in the configuration file</td>
+<td>Analyze test files and test code, which are left out by default, for complexity and dead code. They still stay out of clone detection, cohesion, coupling and dependency analysis. When given, it replaces <code>analysis.include_tests</code> in the configuration file</td>
 </tr>
 <tr>
 <td><code>--include-generated</code></td>
