@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The help text of `polyscan analyze` and of the `--include-tests` flag now says which analyses the flag brings test code back for: complexity and dead code. Test code stays out of clone detection, cohesion, coupling and dependency analysis, as the README already said. Before, the help text read as if the flag applied to every analysis (#265)
+
 ## [0.9.0] - 2026-12-15
 
 ### Added

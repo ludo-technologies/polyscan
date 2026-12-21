@@ -26,7 +26,9 @@ func (f *fileFlags) add(cmd *cobra.Command) {
 			"without a slash matches a file name or a directory anywhere on the path,\n"+
 			"one with a slash matches a path relative to the analyzed directory, with\n"+
 			"** for any number of segments (e.g. 'fixtures', 'src/generated/**')")
-	cmd.Flags().BoolVar(&f.includeTests, "include-tests", false, "Analyze test files and test code, which are left out by default")
+	cmd.Flags().BoolVar(&f.includeTests, "include-tests", false,
+		"Analyze test files and test code for complexity and dead code. They are\n"+
+			"left out by default, and they stay out of the other analyses")
 	cmd.Flags().BoolVar(&f.includeGenerated, "include-generated", false, "Analyze files with a generated-code header, which are left out by default")
 }
 
