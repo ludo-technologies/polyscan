@@ -220,7 +220,6 @@ type CloneRequest struct {
 	MinLines            int     `json:"min_lines"`
 	MinNodes            int     `json:"min_nodes"`
 	SimilarityThreshold float64 `json:"similarity_threshold"`
-	MaxEditDistance     float64 `json:"max_edit_distance"`
 	IgnoreLiterals      bool    `json:"ignore_literals"`
 	IgnoreIdentifiers   bool    `json:"ignore_identifiers"`
 
@@ -332,10 +331,6 @@ func (req *CloneRequest) Validate() error {
 		return NewValidationError("similarity_threshold must be between 0.0 and 1.0")
 	}
 
-	if req.MaxEditDistance < 0.0 {
-		return NewValidationError("max_edit_distance must be >= 0.0")
-	}
-
 	// Validate type-specific thresholds
 	if req.Type1Threshold < 0.0 || req.Type1Threshold > 1.0 {
 		return NewValidationError("type1_threshold must be between 0.0 and 1.0")
@@ -395,7 +390,6 @@ func DefaultCloneRequest() *CloneRequest {
 		MinLines:            constants.DefaultCloneMinLines,
 		MinNodes:            constants.DefaultCloneMinNodes,
 		SimilarityThreshold: constants.DefaultCloneSimilarityThreshold,
-		MaxEditDistance:     50.0,
 		IgnoreLiterals:      false,
 		IgnoreIdentifiers:   false,
 		Type1Threshold:      constants.DefaultType1CloneThreshold,

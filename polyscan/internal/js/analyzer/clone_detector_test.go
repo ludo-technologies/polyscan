@@ -587,3 +587,19 @@ func TestWeakestFirstPairsKeepsStrongest(t *testing.T) {
 		t.Errorf("weakest() = %v, want 0.70", weakest)
 	}
 }
+
+// TestIsSignificantCloneIgnoresAbsoluteDistance covers issue #264: a pair
+// of large functions is judged by its similarity alone, whatever the
+// absolute size of the difference between them.
+func TestIsSignificantCloneIgnoresAbsoluteDistance(t *testing.T) {
+	detector := NewCloneDetector(DefaultCloneDetectorConfig())
+	large := &domain.Clone{Size: 1200}
+	pair := &domain.ClonePair{Clone1: large, Clone2: large, Similarity: 0.85, Distance: 180, Type: domain.Type2Clone}
+	if !detector.isSignificantClone(pair) {
+		t.Error("a large pair above the similarity threshold must be reported")
+	}
+	pair.Similarity = 0.5
+	if detector.isSignificantClone(pair) {
+		t.Error("a pair below the similarity threshold must not be reported")
+	}
+}

@@ -89,9 +89,6 @@ type CloneDetectorConfig struct {
 	// Minimum similarity threshold for clone reporting (user-configurable via --clone-threshold)
 	SimilarityThreshold float64
 
-	// Maximum edit distance allowed
-	MaxEditDistance float64
-
 	// Whether to ignore differences in literals
 	IgnoreLiterals bool
 
@@ -131,7 +128,6 @@ func DefaultCloneDetectorConfig() *CloneDetectorConfig {
 		Type2Threshold:    constants.DefaultType2CloneThreshold,
 		Type3Threshold:    constants.DefaultType3CloneThreshold,
 		Type4Threshold:    constants.DefaultType4CloneThreshold,
-		MaxEditDistance:   50.0,
 		IgnoreLiterals:    false,
 		IgnoreIdentifiers: false,
 		CostModelType:     "javascript",
@@ -998,11 +994,6 @@ func (cd *CloneDetector) isSignificantClone(pair *domain.ClonePair) bool {
 		minThreshold = cd.cloneDetectorConfig.Type4Threshold
 	}
 	if pair.Similarity < minThreshold {
-		return false
-	}
-
-	// Check maximum distance threshold (0 means no limit)
-	if pair.Type != domain.Type4Clone && cd.cloneDetectorConfig.MaxEditDistance > 0 && pair.Distance > cd.cloneDetectorConfig.MaxEditDistance {
 		return false
 	}
 

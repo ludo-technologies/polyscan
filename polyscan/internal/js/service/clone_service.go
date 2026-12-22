@@ -116,9 +116,6 @@ func (s *CloneServiceImpl) effectiveConfig(req *domain.CloneRequest) analyzer.Cl
 	if req.Type4Threshold > 0 {
 		config.Type4Threshold = req.Type4Threshold
 	}
-	if req.MaxEditDistance > 0 {
-		config.MaxEditDistance = req.MaxEditDistance
-	}
 	if req.SimilarityThreshold > 0 {
 		config.SimilarityThreshold = req.SimilarityThreshold
 	}
