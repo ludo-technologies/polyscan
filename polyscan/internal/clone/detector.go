@@ -34,9 +34,6 @@ type Config struct {
 	Type3Threshold float64
 	// SimilarityThreshold is the lowest similarity reported.
 	SimilarityThreshold float64
-	// MaxEditDistance drops pairs whose raw edit distance exceeds it. Zero
-	// disables the limit.
-	MaxEditDistance float64
 	// MaxPairs bounds the reported pairs to the strongest ones.
 	MaxPairs int
 	// Grouping merges pairs into groups.
@@ -71,7 +68,6 @@ func DefaultConfig() Config {
 		Type2Threshold:      domain.DefaultType2CloneThreshold,
 		Type3Threshold:      domain.DefaultType3CloneThreshold,
 		SimilarityThreshold: domain.DefaultType3CloneThreshold,
-		MaxEditDistance:     domain.DefaultCloneMaxEditDistance,
 		MaxPairs:            10000,
 		Grouping: coreclone.GroupingConfig{
 			Mode:      coreclone.ModeConnected,
@@ -430,9 +426,6 @@ func (d *Detector) measure(analyzer *apted.APTEDAnalyzer, f1, f2 *coreclone.Code
 	distance, similarity := analyzer.ComputeDistanceAndSimilarity(f1.ASTNode, f2.ASTNode)
 	cloneType, similarity := d.classifier.ClassifyPair(f1, f2, similarity)
 	if cloneType == 0 || similarity < d.config.SimilarityThreshold {
-		return measurement{}, false
-	}
-	if d.config.MaxEditDistance > 0 && distance > d.config.MaxEditDistance {
 		return measurement{}, false
 	}
 	return measurement{

@@ -1,6 +1,7 @@
 package clone
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -175,5 +176,41 @@ func TestDetectIgnoresCommentsAndSpacing(t *testing.T) {
 	}
 	if a, b := report.Pairs[0].Fragment1.LineCount, report.Pairs[0].Fragment2.LineCount; a != b {
 		t.Errorf("line counts %d and %d differ, want lines of code only", a, b)
+	}
+}
+
+// largeFunction returns a Go function of 52 blocks. Each of the first
+// editedBlocks blocks carries the extra statement, which is how the two
+// functions of a pair are made to differ.
+func largeFunction(name string, editedBlocks int, extra string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "func %s(a []int) int {\n\ttotal := 0\n\tcount := 0\n", name)
+	for i := 1; i <= 52; i++ {
+		fmt.Fprintf(&b, "\tv%d := a[%d]\n\tif v%d > 0 {\n\t\ttotal += v%d\n", i, i, i, i)
+		if i <= editedBlocks {
+			b.WriteString(extra)
+		}
+		b.WriteString("\t}\n")
+	}
+	b.WriteString("\treturn total + count\n}\n")
+	return b.String()
+}
+
+// TestDetectReportsLargeNearCopies covers issue #264: a pair of large
+// functions is judged by its similarity alone, whatever the absolute size
+// of the difference between them.
+func TestDetectReportsLargeNearCopies(t *testing.T) {
+	report := detect(t, largeFunction("One", 0, ""), largeFunction("Two", 51, "\t\tcount++\n"))
+	if len(report.Pairs) != 1 {
+		t.Fatalf("pairs = %+v, want the near copy", report.Pairs)
+	}
+	pair := report.Pairs[0]
+	if pair.Distance <= 50 || pair.Similarity < domain.DefaultType3CloneThreshold {
+		t.Errorf("pair = %+v, want a distance above 50 at a similarity that passes the threshold", pair)
+	}
+
+	report = detect(t, largeFunction("One", 0, ""), largeFunction("Two", 52, "\t\tfor _, x := range a {\n\t\t\tcount += x * len(a)\n\t\t}\n"))
+	if len(report.Pairs) != 0 {
+		t.Errorf("pairs = %+v, want none below the similarity threshold", report.Pairs)
 	}
 }

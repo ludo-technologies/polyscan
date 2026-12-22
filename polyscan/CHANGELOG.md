@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A pair of large functions that are near copies of each other is now reported whenever its similarity reaches the clone threshold, in every language. Before, a pair was also dropped when its tree edit distance was above 50, a limit that was not documented and that no setting changed. The limit was a fixed number of syntax nodes, so it hid the copies of the largest functions: two Go functions of more than 200 lines that differed by 50 inserted statements were not reported at similarity 0.85. Projects with large duplicated functions report more clone pairs and can get a lower Duplication score (#264)
 - The help text of `polyscan analyze` and of the `--include-tests` flag now says which analyses the flag brings test code back for: complexity and dead code. Test code stays out of clone detection, cohesion, coupling and dependency analysis, as the README already said. Before, the help text read as if the flag applied to every analysis (#265)
 
 ## [0.9.0] - 2026-12-15
