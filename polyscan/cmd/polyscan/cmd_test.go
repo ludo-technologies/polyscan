@@ -1313,6 +1313,60 @@ func TestVerboseReportsConfigurationFilesAndTimes(t *testing.T) {
 	}
 }
 
+// A directory can be left out for JavaScript/TypeScript alone, by the walk
+// for the other languages, or by both. Each one is in the log once.
+func TestVerboseReportsDirectoriesLeftOutForJavaScript(t *testing.T) {
+	const js = "export function f(): number {\n  return 1;\n}\n"
+	dir := writeFiles(t, map[string]string{
+		"hand.go":                   "package demo\n\nfunc Hand() int {\n\treturn 1\n}\n",
+		"web/app.ts":                js,
+		"web/lib.min.js":            "function f(){return 1}\n",
+		"assets/app.ts":             js,
+		"node_modules/dep/index.js": "module.exports = 1;\n",
+		"legacy/old.ts":             js,
+		"local/draft.ts":            js,
+		".gitignore":                "local\n",
+	})
+	in := func(parts ...string) string { return filepath.Join(append([]string{dir}, parts...)...) }
+	const builtIn = ": matches a built-in exclude pattern for JavaScript/TypeScript\n"
+
+	for _, tc := range []struct {
+		name        string
+		args        []string
+		nodeModules string
+	}{
+		{"every analysis", nil, ": directory skipped by default\n"},
+		// deadcode exists only for JavaScript/TypeScript, so the walk for the
+		// other languages does not run.
+		{"deadcode alone", []string{"--select", "deadcode"}, builtIn},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"analyze", "--verbose", "--format", "json", "--exclude", "legacy", dir}, tc.args...)
+			_, stderr, err := runSplit(t, args...)
+			if err != nil {
+				t.Fatalf("analyze: %v\n%s", err, stderr)
+			}
+			for _, want := range []string{
+				"collected " + in("web", "app.ts") + "\n",
+				"left out " + in("web", "lib.min.js") + builtIn,
+				"left out " + in("assets") + builtIn,
+				"left out " + in("node_modules") + tc.nodeModules,
+				"left out " + in("legacy") + ": matches an exclude pattern\n",
+				"left out " + in("local") + ": ignored by .gitignore\n",
+			} {
+				if !strings.Contains(stderr, want) {
+					t.Errorf("verbose log lacks %q:\n%s", want, stderr)
+				}
+			}
+			for _, name := range []string{"assets", "node_modules", "legacy", "local"} {
+				if n := strings.Count(stderr, "left out "+in(name)); n != 1 {
+					t.Errorf("%s is left out %d times in the log, want once:\n%s", name, n, stderr)
+				}
+			}
+		})
+	}
+}
+
 func TestVerboseWithoutConfigurationFile(t *testing.T) {
 	dir := writeFiles(t, map[string]string{
 		"hand.go": "package demo\n\nfunc Hand() int {\n\treturn 1\n}\n",

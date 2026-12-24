@@ -109,13 +109,14 @@ func ContainsFiles(paths []string) (bool, error) {
 // analyzer.IsTestFile names them, are left out unless includeTests is set.
 // Unless includeGenerated is set, a file whose leading comment carries a
 // generated-code marker is left out as well and returned in the second list.
-// In verbose mode log is told of each file collected and of each one left
-// out, with the reason. A file under a directory that a pattern or
-// .gitignore leaves out as a whole is not among them.
+// In verbose mode log is told of each file collected and of each file or
+// directory left out, with the reason. The files under a directory left out
+// as a whole are not among them.
 func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGenerated bool, log *progress.Reporter) ([]string, []string, error) {
 	helper := app.NewFileHelper()
 	if log.IsVerbose() {
-		helper.LeftOut = func(path, reason string) { log.Logf("left out %s: %s", path, reason) }
+		helper.LeftOut = log.LeftOut
+		helper.BuiltInExcludes = config.DefaultConfig().Analysis.ExcludePatterns
 	}
 	var files, generatedFiles []string
 	for _, path := range paths {
@@ -125,7 +126,7 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 		}
 		for _, file := range pathFiles {
 			if !includeTests && analyzer.IsTestFile(file) {
-				log.Logf("left out %s: test file", file)
+				log.LeftOut(file, "test file")
 				continue
 			}
 			if !includeGenerated {
@@ -133,7 +134,7 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 				// it as skipped, with the reason.
 				if isGenerated, err := generated.File(file); err == nil && isGenerated {
 					generatedFiles = append(generatedFiles, file)
-					log.Logf("left out %s: generated file", file)
+					log.LeftOut(file, "generated file")
 					continue
 				}
 			}

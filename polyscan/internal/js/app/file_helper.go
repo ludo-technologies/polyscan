@@ -13,14 +13,20 @@ import (
 // FileHelper provides file operation utilities
 type FileHelper struct {
 	// LeftOut, when set, is told of each file a collection would have taken
-	// had a pattern or .gitignore not left it out, and the reason. A file
-	// under a directory that is left out as a whole is not reported.
+	// had a pattern or .gitignore not left it out, and the reason. A directory
+	// left out as a whole is reported itself, and the files under it are not.
 	LeftOut func(path, reason string)
+
+	// BuiltInExcludes are the exclude patterns that apply without being
+	// configured. LeftOut gets a reason of its own for them, so a user does
+	// not look for the pattern in their configuration.
+	BuiltInExcludes []string
 }
 
 // The reasons LeftOut gives.
 const (
 	reasonExcluded   = "matches an exclude pattern"
+	reasonBuiltIn    = "matches a built-in exclude pattern for JavaScript/TypeScript"
 	reasonNotInclude = "matches no include pattern"
 	reasonGitIgnore  = "ignored by .gitignore"
 )
@@ -29,6 +35,16 @@ func (h *FileHelper) leftOut(path, reason string) {
 	if h.LeftOut != nil {
 		h.LeftOut(path, reason)
 	}
+}
+
+// excluded reports path, whose relPath matches an exclude pattern, as left
+// out.
+func (h *FileHelper) excluded(path, relPath string) {
+	if h.isExcluded(relPath, h.BuiltInExcludes) {
+		h.leftOut(path, reasonBuiltIn)
+		return
+	}
+	h.leftOut(path, reasonExcluded)
 }
 
 // NewFileHelper creates a new FileHelper
@@ -64,7 +80,7 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 			// the user named explicitly would be the wrong answer.
 			if matches(path) {
 				if h.isExcluded(filepath.Base(path), excludePatterns) {
-					h.leftOut(path, reasonExcluded)
+					h.excluded(path, filepath.Base(path))
 				} else {
 					files = append(files, path)
 				}
@@ -91,6 +107,7 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 
 				if gi != nil && relErr == nil && gi.MatchesPath(relPath) {
 					if info.IsDir() {
+						h.leftOut(filePath, reasonGitIgnore)
 						return filepath.SkipDir
 					}
 					if matches(filePath) {
@@ -106,6 +123,7 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 						return nil
 					}
 					if h.isExcluded(relPath, excludePatterns) {
+						h.excluded(filePath, relPath)
 						return filepath.SkipDir
 					}
 					return nil
@@ -153,7 +171,7 @@ func (h *FileHelper) take(filePath, relPath string, includePatterns, excludePatt
 		return "", false
 	}
 	if h.isExcluded(relPath, excludePatterns) {
-		h.leftOut(filePath, reasonExcluded)
+		h.excluded(filePath, relPath)
 		return "", false
 	}
 	return filePath, true

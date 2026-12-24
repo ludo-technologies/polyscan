@@ -32,6 +32,8 @@ type Reporter struct {
 	stageStart time.Time
 	done       int
 	total      int
+	// leftOut holds the paths given to LeftOut.
+	leftOut map[string]bool
 	// shown is the line on screen. Only the redraw goroutine reads it.
 	shown string
 }
@@ -51,7 +53,7 @@ func Start(w io.Writer) *Reporter {
 // the stage ends, and every line given to Logf. It redraws nothing, so w
 // does not have to be a terminal.
 func Verbose(w io.Writer) *Reporter {
-	return &Reporter{w: w, start: time.Now(), verbose: true}
+	return &Reporter{w: w, start: time.Now(), verbose: true, leftOut: map[string]bool{}}
 }
 
 func newReporter(w io.Writer) *Reporter {
@@ -110,6 +112,23 @@ func (r *Reporter) Logf(format string, args ...any) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	fmt.Fprintf(r.w, format+"\n", args...)
+}
+
+// LeftOut logs, in verbose mode, that the run leaves out the file or
+// directory at path, and why. Only the first reason for a path is logged:
+// JavaScript/TypeScript files are collected in a walk of their own, which
+// can skip the same directories as the walk for the other languages.
+func (r *Reporter) LeftOut(path, reason string) {
+	if !r.IsVerbose() {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.leftOut[path] {
+		return
+	}
+	r.leftOut[path] = true
+	fmt.Fprintf(r.w, "left out %s: %s\n", path, reason)
 }
 
 // Time starts timing a step that runs beside others, such as one of several

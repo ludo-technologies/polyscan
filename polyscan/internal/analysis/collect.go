@@ -68,11 +68,11 @@ func collectFiles(paths []string, exclude []string, includeTests, includeGenerat
 			return
 		}
 		if pathmatch.Matches(rel, exclude) {
-			log.Logf("left out %s: matches an exclude pattern", stored)
+			log.LeftOut(stored, "matches an exclude pattern")
 			return
 		}
 		if !includeTests && language.IsTestFile(rel) {
-			log.Logf("left out %s: test file", stored)
+			log.LeftOut(stored, "test file")
 			return
 		}
 		seen[abs] = true
@@ -81,7 +81,7 @@ func collectFiles(paths []string, exclude []string, includeTests, includeGenerat
 			// as skipped, with the reason.
 			if isGenerated, err := generated.File(abs); err == nil && isGenerated {
 				generatedFiles = append(generatedFiles, stored)
-				log.Logf("left out %s: generated file", stored)
+				log.LeftOut(stored, "generated file")
 				return
 			}
 		}
@@ -114,11 +114,11 @@ func collectFiles(paths []string, exclude []string, includeTests, includeGenerat
 			}
 			if d.IsDir() {
 				if skipDir(d.Name()) {
-					log.Logf("left out %s: directory skipped by default", filepath.Join(p, rel))
+					log.LeftOut(filepath.Join(p, rel), "directory skipped by default")
 					return fs.SkipDir
 				}
 				if pathmatch.Matches(rel, exclude) {
-					log.Logf("left out %s: matches an exclude pattern", filepath.Join(p, rel))
+					log.LeftOut(filepath.Join(p, rel), "matches an exclude pattern")
 					return fs.SkipDir
 				}
 				return nil

@@ -58,9 +58,12 @@ Detecting clones: 6ms
 Measuring cohesion and coupling: 1ms
 ```
 
-The settings are the ones in effect after the flags are laid over the configuration file, under the names they have in the file. `check` lists its `[check]` thresholds as well. Each file is listed as collected or as left out with the reason: an exclude pattern, a test file, a generated file, or a directory skipped by default. Then comes the time each stage took. JavaScript/TypeScript analyses run side by side, so each is timed on its own line. A JavaScript/TypeScript file that `.gitignore` leaves out is listed as `ignored by .gitignore`.
+The settings are the ones in effect after the flags are laid over the configuration file, under the names they have in the file. `check` lists its `[check]` thresholds as well. Each file is listed as collected or as left out with the reason: an exclude pattern, a test file, a generated file, or a directory skipped by default. A directory left out as a whole is listed once, and the files under it are not. Then comes the time each stage took. JavaScript/TypeScript analyses run side by side, so each is timed on its own line.
 
-A directory is listed once and the files under it are not, so a JavaScript/TypeScript file under a directory that `.gitignore` leaves out as a whole does not appear in the log.
+Two reasons apply to JavaScript/TypeScript only, so files of other languages in the same directory can still be listed as collected:
+
+- `matches a built-in exclude pattern for JavaScript/TypeScript`: a pattern that always applies, such as `assets`, `coverage` or `*.min.js`. It is not in your configuration, and `analysis.exclude` does not list it. The [reference](../configuration/reference.md#built-in-skips) has all of them.
+- `ignored by .gitignore`: the `.gitignore` at the root of the analyzed path matches it.
 
 The flag has no short form: `polyscan -v` prints the version. [`polyscan version --verbose`](version.md) prints the build information instead.
 

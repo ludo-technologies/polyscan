@@ -118,6 +118,18 @@ func TestVerboseLogsStagesAndLines(t *testing.T) {
 	}
 }
 
+func TestLeftOutLogsAPathOnce(t *testing.T) {
+	var buffer bytes.Buffer
+	r := Verbose(&buffer)
+	r.LeftOut("node_modules", "directory skipped by default")
+	r.LeftOut("app.test.ts", "test file")
+	r.LeftOut("node_modules", "matches an exclude pattern")
+	want := "left out node_modules: directory skipped by default\nleft out app.test.ts: test file\n"
+	if got := buffer.String(); got != want {
+		t.Errorf("log = %q, want %q", got, want)
+	}
+}
+
 func TestOnlyAVerboseReporterLogs(t *testing.T) {
 	var buffer bytes.Buffer
 	for _, r := range []*Reporter{nil, newReporter(&buffer)} {
@@ -125,6 +137,7 @@ func TestOnlyAVerboseReporterLogs(t *testing.T) {
 			t.Error("a Reporter that was not made verbose reports that it is")
 		}
 		r.Logf("collected %s", "main.go")
+		r.LeftOut("vendor", "directory skipped by default")
 		r.Time("complexity")()
 	}
 	if buffer.Len() != 0 {
