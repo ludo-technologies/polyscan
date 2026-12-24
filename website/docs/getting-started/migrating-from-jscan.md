@@ -14,7 +14,7 @@ The [`jscan` npm package](https://www.npmjs.com/package/jscan) remains published
 | `jscan analyze -o report.html src/` | `polyscan analyze -o report.html src/` |
 | `jscan check src/` | `polyscan check src/`. See [the `check` command](#the-check-command) |
 | `jscan deps src/` | `polyscan analyze --select deps src/` |
-| `jscan init` | Retired — [write the file by hand](#the-init-command) |
+| `jscan init` | `polyscan init`. See [the `init` command](#the-init-command) |
 | `jscan version` | `polyscan version` |
 
 The default HTML report file is now `polyscan-report.html` rather than `jscan-report.html`.
@@ -56,7 +56,7 @@ The Graphviz DOT export (`jscan deps --dot`) was retired with the command. The n
 
 ## The `init` command
 
-`jscan init` was retired. polyscan does not generate a configuration file. Write a `.polyscan.toml` by hand, or copy one from the [configuration examples](../configuration/examples.md) page.
+[`polyscan init`](../cli/init.md) writes a `.polyscan.toml` that lists every setting with its default. It does not read a jscan configuration file, so the settings of one still have to be [moved by hand](#the-configuration-file-changed). The [configuration examples](../configuration/examples.md) page has complete files to copy.
 
 ## The configuration file changed
 

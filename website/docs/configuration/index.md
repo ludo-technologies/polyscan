@@ -2,7 +2,7 @@
 
 polyscan runs without any configuration. A configuration file lets you change the complexity thresholds, leave more files out, analyze test code, and set the limits of `polyscan check`. The same file configures every language: Go, Rust, C++, Java and JavaScript/TypeScript.
 
-The file is named `.polyscan.toml` and is written in TOML. Write one by hand, or copy a [complete example](examples.md). The [reference](reference.md) documents every key.
+The file is named `.polyscan.toml` and is written in TOML. Run [`polyscan init`](../cli/init.md) to write one that lists every setting with its default, write one by hand, or copy a [complete example](examples.md). The [reference](reference.md) documents every key.
 
 ```toml title=".polyscan.toml"
 [analysis]

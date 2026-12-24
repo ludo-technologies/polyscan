@@ -56,7 +56,7 @@ A file that cannot be read is skipped and listed under `Errors`. A file with a s
 
 ## Configuration
 
-One `.polyscan.toml` configures every language. polyscan reads the nearest one in the first analyzed path or a directory above it, or the file given with `--config`/`-c`. A flag takes precedence over the file, and `--exclude` adds to its patterns. An unknown key or an invalid value fails the run.
+One `.polyscan.toml` configures every language. polyscan reads the nearest one in the first analyzed path or a directory above it, or the file given with `--config`/`-c`. A flag takes precedence over the file, and `--exclude` adds to its patterns. An unknown key or an invalid value fails the run. `polyscan init` writes a file that lists every setting with its default; it leaves an existing file alone unless `--force` is given, and `--config` names another file to write.
 
 ```toml
 [analysis]
