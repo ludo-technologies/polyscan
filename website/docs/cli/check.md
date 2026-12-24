@@ -63,6 +63,7 @@ polyscan check -c ci.polyscan.toml .            # Read the thresholds from a nam
 | `--exclude` | | | Files and directories to leave out, as on [`analyze`](analyze.md) |
 | `--include-tests` | | `false` | Analyze test files and test code for complexity and dead code, as on [`analyze`](analyze.md) |
 | `--include-generated` | | `false` | Check files with a generated-code header, as on [`analyze`](analyze.md) |
+| `--verbose` | | `false` | Write a log to stderr: the configuration that was loaded with its `[check]` thresholds, each file collected or left out with the reason, and the time each analysis took. It is written with `--quiet` too. See [seeing what a run did](index.md#seeing-what-a-run-did) |
 
 ## Output
 

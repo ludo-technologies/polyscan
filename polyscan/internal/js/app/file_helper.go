@@ -11,7 +11,25 @@ import (
 )
 
 // FileHelper provides file operation utilities
-type FileHelper struct{}
+type FileHelper struct {
+	// LeftOut, when set, is told of each file a collection would have taken
+	// had a pattern or .gitignore not left it out, and the reason. A file
+	// under a directory that is left out as a whole is not reported.
+	LeftOut func(path, reason string)
+}
+
+// The reasons LeftOut gives.
+const (
+	reasonExcluded   = "matches an exclude pattern"
+	reasonNotInclude = "matches no include pattern"
+	reasonGitIgnore  = "ignored by .gitignore"
+)
+
+func (h *FileHelper) leftOut(path, reason string) {
+	if h.LeftOut != nil {
+		h.LeftOut(path, reason)
+	}
+}
 
 // NewFileHelper creates a new FileHelper
 func NewFileHelper() *FileHelper {
@@ -44,8 +62,12 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 			// directories it happens to live under are not part of the request.
 			// Include patterns are skipped entirely here, since dropping a file
 			// the user named explicitly would be the wrong answer.
-			if matches(path) && !h.isExcluded(filepath.Base(path), excludePatterns) {
-				files = append(files, path)
+			if matches(path) {
+				if h.isExcluded(filepath.Base(path), excludePatterns) {
+					h.leftOut(path, reasonExcluded)
+				} else {
+					files = append(files, path)
+				}
 			}
 			continue
 		}
@@ -71,6 +93,9 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 					if info.IsDir() {
 						return filepath.SkipDir
 					}
+					if matches(filePath) {
+						h.leftOut(filePath, reasonGitIgnore)
+					}
 					return nil
 				}
 
@@ -86,8 +111,10 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 					return nil
 				}
 
-				if matches(filePath) && h.isIncluded(relPath, includePatterns) && !h.isExcluded(relPath, excludePatterns) {
-					files = append(files, filePath)
+				if matches(filePath) {
+					if file, ok := h.take(filePath, relPath, includePatterns, excludePatterns); ok {
+						files = append(files, file)
+					}
 				}
 
 				return nil
@@ -101,8 +128,10 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 			for _, entry := range entries {
 				if !entry.IsDir() {
 					filePath := filepath.Join(path, entry.Name())
-					if matches(filePath) && h.isIncluded(entry.Name(), includePatterns) && !h.isExcluded(entry.Name(), excludePatterns) {
-						files = append(files, filePath)
+					if matches(filePath) {
+						if file, ok := h.take(filePath, entry.Name(), includePatterns, excludePatterns); ok {
+							files = append(files, file)
+						}
 					}
 				}
 			}
@@ -114,6 +143,20 @@ func (h *FileHelper) collectFiles(paths []string, recursive bool, includePattern
 	}
 
 	return files, nil
+}
+
+// take returns filePath when the patterns select the file at relPath, and
+// reports it as left out otherwise.
+func (h *FileHelper) take(filePath, relPath string, includePatterns, excludePatterns []string) (string, bool) {
+	if !h.isIncluded(relPath, includePatterns) {
+		h.leftOut(filePath, reasonNotInclude)
+		return "", false
+	}
+	if h.isExcluded(relPath, excludePatterns) {
+		h.leftOut(filePath, reasonExcluded)
+		return "", false
+	}
+	return filePath, true
 }
 
 // CollectPythonFiles is a compatibility wrapper for legacy domain.FileReader.

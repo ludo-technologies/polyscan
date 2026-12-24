@@ -50,6 +50,7 @@ var checkAnalyses = []string{selectComplexity, selectDeadCode, selectClone, sele
 type checkOptions struct {
 	selected []string
 	quiet    bool
+	verbose  bool
 	files    fileFlags
 	// limits holds the threshold flags until load lays them over the
 	// configuration's, and the merged thresholds after.
@@ -100,6 +101,10 @@ Examples:
 			cfg, err := opts.load(cmd, args[0])
 			if err != nil {
 				return &analysisError{err: err}
+			}
+			opts.verbose = isVerbose(cmd)
+			if opts.verbose {
+				opts.files.logConfig(cmd.ErrOrStderr(), args[0], cfg, true)
 			}
 			issues, err := opts.run(args, cfg, cmd.ErrOrStderr())
 			if err != nil {
@@ -175,7 +180,12 @@ func (o checkOptions) run(paths []string, cfg *config.Config, w io.Writer) (int,
 	fmt.Fprintf(info, "Running quality check (%s)...\n", strings.Join(o.selected, ", "))
 
 	// The status line informs without failing, so quiet mode leaves it out.
-	results, failures, err := runAnalyses(paths, options, selection, cfg, info)
+	// The log of --verbose was asked for, so it is written either way.
+	progressOut := info
+	if o.verbose {
+		progressOut = w
+	}
+	results, failures, err := runAnalyses(paths, options, selection, cfg, progressOut, o.verbose)
 	if err != nil {
 		return 0, err
 	}

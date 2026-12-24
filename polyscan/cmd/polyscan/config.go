@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"strings"
 
 	"github.com/ludo-technologies/polyscan/polyscan/internal/config"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/pathmatch"
@@ -49,6 +51,37 @@ func (f *fileFlags) load(cmd *cobra.Command, target string) (*config.Config, err
 	override(cmd, "include-tests", &cfg.Analysis.IncludeTests, f.includeTests)
 	override(cmd, "include-generated", &cfg.Analysis.IncludeGenerated, f.includeGenerated)
 	return cfg, nil
+}
+
+// logConfig writes, for --verbose, the configuration file an analysis of
+// target reads and the settings in effect once the flags are laid over it.
+// The settings carry their names in the file. withCheck adds the [check]
+// section.
+func (f *fileFlags) logConfig(w io.Writer, target string, cfg *config.Config, withCheck bool) {
+	// Load read the same path without an error, so there is none here.
+	path, _ := config.Path(f.config, target)
+	if path == "" {
+		fmt.Fprintf(w, "Configuration: defaults (no %s found)\n", config.FileName)
+	} else {
+		fmt.Fprintf(w, "Configuration: %s\n", path)
+	}
+	exclude := "none"
+	if len(cfg.Analysis.Exclude) > 0 {
+		exclude = strings.Join(cfg.Analysis.Exclude, ", ")
+	}
+	fmt.Fprintf(w, "  analysis.exclude: %s\n", exclude)
+	fmt.Fprintf(w, "  analysis.include_tests: %t\n", cfg.Analysis.IncludeTests)
+	fmt.Fprintf(w, "  analysis.include_generated: %t\n", cfg.Analysis.IncludeGenerated)
+	fmt.Fprintf(w, "  complexity.low_threshold: %d\n", cfg.Complexity.LowThreshold)
+	fmt.Fprintf(w, "  complexity.medium_threshold: %d\n", cfg.Complexity.MediumThreshold)
+	if !withCheck {
+		return
+	}
+	fmt.Fprintf(w, "  check.max_complexity: %d\n", cfg.Check.MaxComplexity)
+	fmt.Fprintf(w, "  check.max_cycles: %d\n", cfg.Check.MaxCycles)
+	fmt.Fprintf(w, "  check.allow_dead_code: %t\n", cfg.Check.AllowDeadCode)
+	fmt.Fprintf(w, "  check.allow_circular_deps: %t\n", cfg.Check.AllowCircularDeps)
+	fmt.Fprintf(w, "  check.allow_parse_errors: %t\n", cfg.Check.AllowParseErrors)
 }
 
 // override replaces a setting with the value of its flag when the flag was

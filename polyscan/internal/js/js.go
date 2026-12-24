@@ -109,8 +109,14 @@ func ContainsFiles(paths []string) (bool, error) {
 // analyzer.IsTestFile names them, are left out unless includeTests is set.
 // Unless includeGenerated is set, a file whose leading comment carries a
 // generated-code marker is left out as well and returned in the second list.
-func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGenerated bool) ([]string, []string, error) {
+// In verbose mode log is told of each file collected and of each one left
+// out, with the reason. A file under a directory that a pattern or
+// .gitignore leaves out as a whole is not among them.
+func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGenerated bool, log *progress.Reporter) ([]string, []string, error) {
 	helper := app.NewFileHelper()
+	if log.IsVerbose() {
+		helper.LeftOut = func(path, reason string) { log.Logf("left out %s: %s", path, reason) }
+	}
 	var files, generatedFiles []string
 	for _, path := range paths {
 		pathFiles, err := helper.CollectJSFiles([]string{path}, cfg.Analysis.Recursive, cfg.Analysis.IncludePatterns, cfg.Analysis.ExcludePatterns)
@@ -119,6 +125,7 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 		}
 		for _, file := range pathFiles {
 			if !includeTests && analyzer.IsTestFile(file) {
+				log.Logf("left out %s: test file", file)
 				continue
 			}
 			if !includeGenerated {
@@ -126,9 +133,11 @@ func CollectFiles(paths []string, cfg *config.Config, includeTests, includeGener
 				// it as skipped, with the reason.
 				if isGenerated, err := generated.File(file); err == nil && isGenerated {
 					generatedFiles = append(generatedFiles, file)
+					log.Logf("left out %s: generated file", file)
 					continue
 				}
 			}
+			log.Logf("collected %s", file)
 			files = append(files, file)
 		}
 	}
@@ -168,6 +177,7 @@ func CollectAstroFiles(paths []string, cfg *config.Config) ([]string, error) {
 // reported in them and no other analysis reads them.
 //
 // reporter is told when the parsing starts and when each analysis finishes.
+// In verbose mode it logs the time each analysis took.
 func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config, cloneOverrides clone.Overrides, selected Selection, reporter *progress.Reporter) *Result {
 	var sources []string
 	for _, file := range files {
@@ -214,6 +224,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		go func() {
 			defer wg.Done()
 			defer reporter.Advance()
+			defer reporter.Time("JavaScript/TypeScript complexity")()
 			resp, err := runComplexity(ctx, snapshot, files, cfg)
 			mu.Lock()
 			result.Complexity, result.ComplexityErr = resp, err
@@ -226,6 +237,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		go func() {
 			defer wg.Done()
 			defer reporter.Advance()
+			defer reporter.Time("JavaScript/TypeScript dead code")()
 			req := DeadCodeRequest(loaded, cfg)
 			req.ReferenceOnly = reference
 			resp, err := service.AnalyzeDeadCodeSnapshot(ctx, full, req)
@@ -240,6 +252,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		go func() {
 			defer wg.Done()
 			defer reporter.Advance()
+			defer reporter.Time("JavaScript/TypeScript clones")()
 			resp, err := runClones(ctx, sourceSnapshot, sources, cloneOverrides)
 			mu.Lock()
 			result.Clones, result.ClonesErr = resp, err
@@ -252,6 +265,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		go func() {
 			defer wg.Done()
 			defer reporter.Advance()
+			defer reporter.Time("JavaScript/TypeScript coupling")()
 			resp, err := runCBO(ctx, sourceSnapshot, sources)
 			mu.Lock()
 			result.CBO, result.CBOErr = resp, err
@@ -264,6 +278,7 @@ func Run(ctx context.Context, files, referenceOnly []string, cfg *config.Config,
 		go func() {
 			defer wg.Done()
 			defer reporter.Advance()
+			defer reporter.Time("JavaScript/TypeScript dependencies")()
 			resp, err := runDeps(ctx, sourceSnapshot, sources)
 			mu.Lock()
 			result.Deps, result.DepsErr = resp, err

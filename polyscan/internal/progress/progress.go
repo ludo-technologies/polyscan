@@ -1,5 +1,5 @@
-// Package progress shows what a running analysis is doing on one line of an
-// interactive terminal.
+// Package progress shows what a running analysis is doing: on one line of an
+// interactive terminal, or in verbose mode as a log of its stages.
 package progress
 
 import (
@@ -16,17 +16,22 @@ const interval = 100 * time.Millisecond
 
 // Reporter keeps one status line up to date: the current stage, the number
 // of finished steps when the stage counts them, and the time since the start.
+// A verbose Reporter writes lines instead: one for each stage as it ends,
+// with the time it took, and the ones given to Logf.
 // A nil Reporter shows nothing, so a caller passes it on without checking.
 type Reporter struct {
 	w        io.Writer
 	start    time.Time
 	stop     chan struct{}
 	finished chan struct{}
+	// verbose is set once, before the Reporter is shared.
+	verbose bool
 
-	mu    sync.Mutex
-	stage string
-	done  int
-	total int
+	mu         sync.Mutex
+	stage      string
+	stageStart time.Time
+	done       int
+	total      int
 	// shown is the line on screen. Only the redraw goroutine reads it.
 	shown string
 }
@@ -40,6 +45,13 @@ func Start(w io.Writer) *Reporter {
 	r := newReporter(w)
 	go r.run()
 	return r
+}
+
+// Verbose returns a Reporter that logs to w: the time each stage took when
+// the stage ends, and every line given to Logf. It redraws nothing, so w
+// does not have to be a terminal.
+func Verbose(w io.Writer) *Reporter {
+	return &Reporter{w: w, start: time.Now(), verbose: true}
 }
 
 func newReporter(w io.Writer) *Reporter {
@@ -65,7 +77,50 @@ func (r *Reporter) Stage(name string, total int) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.endStage()
 	r.stage, r.done, r.total = name, 0, total
+	r.stageStart = time.Now()
+}
+
+// endStage logs the time the current stage took, in verbose mode. The
+// caller holds mu.
+func (r *Reporter) endStage() {
+	if r.verbose && r.stage != "" {
+		fmt.Fprintf(r.w, "%s: %s\n", r.stage, elapsed(r.stageStart))
+	}
+	r.stage = ""
+}
+
+// elapsed is the time since start as the log prints it.
+func elapsed(start time.Time) time.Duration {
+	return time.Since(start).Round(time.Millisecond)
+}
+
+// IsVerbose reports whether the Reporter logs lines, so a caller can skip
+// work that only serves the log.
+func (r *Reporter) IsVerbose() bool {
+	return r != nil && r.verbose
+}
+
+// Logf writes one line in verbose mode, and nothing otherwise.
+func (r *Reporter) Logf(format string, args ...any) {
+	if !r.IsVerbose() {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	fmt.Fprintf(r.w, format+"\n", args...)
+}
+
+// Time starts timing a step that runs beside others, such as one of several
+// analyses of a stage. The function it returns ends the step and, in verbose
+// mode, logs the time it took under name.
+func (r *Reporter) Time(name string) func() {
+	if !r.IsVerbose() {
+		return func() {}
+	}
+	start := time.Now()
+	return func() { r.Logf("%s: %s", name, elapsed(start)) }
 }
 
 // Advance reports one finished step of the current stage.
@@ -78,9 +133,16 @@ func (r *Reporter) Advance() {
 	r.done++
 }
 
-// Stop erases the line and ends the redraws.
+// Stop erases the line and ends the redraws. A verbose Reporter logs the
+// time of its last stage.
 func (r *Reporter) Stop() {
 	if r == nil {
+		return
+	}
+	if r.verbose {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.endStage()
 		return
 	}
 	close(r.stop)
