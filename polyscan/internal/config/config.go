@@ -124,22 +124,28 @@ func (c *Config) Validate() error {
 // Load returns the configuration for an analysis of target. A non-empty
 // explicit path names the file to read; an empty one discovers it.
 func Load(explicit, target string) (*Config, error) {
-	if os.Getenv(legacyEnvVar) != "" {
-		return nil, fmt.Errorf("%s is no longer read: move its settings to %s and pass it with --config (see %s)",
-			legacyEnvVar, FileName, DocsURL)
+	path, err := Path(explicit, target)
+	if err != nil {
+		return nil, err
 	}
-	path := explicit
 	if path == "" {
-		var err error
-		path, err = discover(target)
-		if err != nil {
-			return nil, err
-		}
-		if path == "" {
-			return Default(), nil
-		}
+		return Default(), nil
 	}
 	return read(path)
+}
+
+// Path returns the file Load reads for an analysis of target: the explicit
+// path when there is one, else the nearest FileName at or above target. It
+// is empty when there is no file and the defaults apply.
+func Path(explicit, target string) (string, error) {
+	if os.Getenv(legacyEnvVar) != "" {
+		return "", fmt.Errorf("%s is no longer read: move its settings to %s and pass it with --config (see %s)",
+			legacyEnvVar, FileName, DocsURL)
+	}
+	if explicit != "" {
+		return explicit, nil
+	}
+	return discover(target)
 }
 
 // discover returns the nearest .polyscan.toml at or above target, or an

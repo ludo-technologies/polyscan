@@ -185,7 +185,7 @@ func Analyze(paths []string, options Options, exclude []string) (*Report, error)
 		return nil, fmt.Errorf("invalid complexity thresholds: low %d, medium %d", thresholds.Low, thresholds.Medium)
 	}
 	options.Progress.Stage("Finding source files", 0)
-	files, generatedFiles, err := collectFiles(paths, exclude, options.IncludeTests, options.IncludeGenerated)
+	files, generatedFiles, err := collectFiles(paths, exclude, options.IncludeTests, options.IncludeGenerated, options.Progress)
 	if err != nil {
 		return nil, err
 	}

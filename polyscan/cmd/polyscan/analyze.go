@@ -99,7 +99,8 @@ Examples:
   polyscan analyze --exclude 'src/generated/**' .  # Leave a directory out of every analysis
   polyscan analyze --include-tests .        # Complexity and dead code of test code too
   polyscan analyze --include-generated .    # Analyze files with a generated-code header too
-  polyscan analyze -c ci.polyscan.toml .    # Read the settings from ci.polyscan.toml`,
+  polyscan analyze -c ci.polyscan.toml .    # Read the settings from ci.polyscan.toml
+  polyscan analyze --verbose .              # Log the configuration, the files and the time of each analysis`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			outputFormat := jsdomain.OutputFormat(format)
@@ -122,9 +123,13 @@ Examples:
 			if err := thresholds.apply(cmd, cfg, &options); err != nil {
 				return err
 			}
+			verbose := isVerbose(cmd)
+			if verbose {
+				files.logConfig(cmd.ErrOrStderr(), args[0], cfg, false)
+			}
 
 			start := time.Now()
-			results, failures, err := runAnalyses(args, options, selection, cfg, cmd.ErrOrStderr())
+			results, failures, err := runAnalyses(args, options, selection, cfg, cmd.ErrOrStderr(), verbose)
 			if err != nil {
 				return err
 			}
@@ -214,9 +219,16 @@ Examples:
 // combines them into one result set. failures lists the JavaScript/TypeScript
 // analyses that failed, which the results leave out; the caller decides
 // whether that is fatal. While it runs, a status line on stderr shows the
-// progress when stderr is a terminal, and is erased before it returns.
-func runAnalyses(paths []string, options analysis.Options, selection js.Selection, cfg *config.Config, stderr io.Writer) (jsdomain.AnalysisResults, []error, error) {
-	reporter := progress.Start(stderr)
+// progress when stderr is a terminal, and is erased before it returns. With
+// verbose, stderr gets a log instead: each file collected or left out, and
+// the time each stage and each analysis took.
+func runAnalyses(paths []string, options analysis.Options, selection js.Selection, cfg *config.Config, stderr io.Writer, verbose bool) (jsdomain.AnalysisResults, []error, error) {
+	var reporter *progress.Reporter
+	if verbose {
+		reporter = progress.Verbose(stderr)
+	} else {
+		reporter = progress.Start(stderr)
+	}
 	defer reporter.Stop()
 	options.Progress = reporter
 	options.IncludeTests = cfg.Analysis.IncludeTests
@@ -284,7 +296,7 @@ func analyzeJavaScript(paths []string, selection js.Selection, cfg *config.Confi
 		return nil, nil, nil
 	}
 	jsConfig := js.Config(cfg.Complexity.LowThreshold, cfg.Complexity.MediumThreshold, cfg.Analysis.Exclude)
-	files, generatedFiles, err := js.CollectFiles(paths, jsConfig, cfg.Analysis.IncludeTests, cfg.Analysis.IncludeGenerated)
+	files, generatedFiles, err := js.CollectFiles(paths, jsConfig, cfg.Analysis.IncludeTests, cfg.Analysis.IncludeGenerated, reporter)
 	if err != nil {
 		return nil, nil, err
 	}

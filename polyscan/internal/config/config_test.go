@@ -153,3 +153,44 @@ func TestLoadRejectsInvalidFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestPath(t *testing.T) {
+	root := t.TempDir()
+	nested := filepath.Join(root, "src", "pkg")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	// Without a file the defaults apply, and there is no path to name.
+	if path, err := Path("", nested); err != nil || path != "" {
+		t.Errorf("Path without a file = %q, %v; want an empty path", path, err)
+	}
+
+	file := filepath.Join(root, FileName)
+	write(t, file, "[complexity]\nlow_threshold = 5\n")
+	path, err := Path("", nested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sameFile(t, path, file) {
+		t.Errorf("Path = %q, want the file above the target, %q", path, file)
+	}
+
+	// An explicit path is the one Load reads, found or not.
+	if path, err := Path("other.toml", nested); err != nil || path != "other.toml" {
+		t.Errorf("Path with an explicit file = %q, %v", path, err)
+	}
+}
+
+func sameFile(t *testing.T, a, b string) bool {
+	t.Helper()
+	infoA, err := os.Stat(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	infoB, err := os.Stat(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return os.SameFile(infoA, infoB)
+}

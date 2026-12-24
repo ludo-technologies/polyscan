@@ -52,6 +52,8 @@ Test files and test code are left out of every analysis unless `--include-tests`
 
 A file that declares itself generated is left out of every analysis unless `--include-generated` is given. A file counts when the comments before its first line of code hold the line `// Code generated ... DO NOT EDIT.` or the tag `@generated`, in any language. The reports list the files left out this way. The JavaScript/TypeScript dead code analysis still reads their imports, so an export that only a generated file uses is not reported as unused.
 
+To see what a run did, add `--verbose` to `analyze` or `check`. It logs to stderr the configuration file that was read and the settings in effect, each file collected, each file or directory left out with the reason, and the time each analysis took. The report itself is unchanged.
+
 A file that cannot be read is skipped and listed under `Errors`. A file with a syntax error is analyzed without the functions that contain the error, counted as partial, and listed under `Warnings`; C++ libraries hit this routinely, because a macro that opens a namespace or declares an attribute is a syntax error without the preprocessor.
 
 ## Configuration

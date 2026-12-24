@@ -33,10 +33,23 @@ func rootCmd() *cobra.Command {
 			"depending on the language.",
 		Version: version.Version,
 	}
+	// No -v shorthand: on this command -v is --version.
+	cmd.PersistentFlags().Bool(verboseFlag, false,
+		"Report on stderr the configuration that was loaded, the files collected\n"+
+			"and left out, and the time each analysis took")
 	cmd.AddCommand(analyzeCmd())
 	cmd.AddCommand(checkCmd())
 	cmd.AddCommand(versionCmd())
 	return cmd
+}
+
+// verboseFlag is the global flag that turns on the log of a run.
+const verboseFlag = "verbose"
+
+// isVerbose reports whether the global --verbose flag was given.
+func isVerbose(cmd *cobra.Command) bool {
+	verbose, _ := cmd.Flags().GetBool(verboseFlag)
+	return verbose
 }
 
 func versionCmd() *cobra.Command {
@@ -44,14 +57,14 @@ func versionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "Print version information",
 		Run: func(cmd *cobra.Command, args []string) {
-			verbose, _ := cmd.Flags().GetBool("verbose")
-			if verbose {
+			if isVerbose(cmd) {
 				fmt.Fprintln(cmd.OutOrStdout(), version.Full())
 			} else {
 				fmt.Fprintf(cmd.OutOrStdout(), "polyscan version %s\n", version.Version)
 			}
 		},
 	}
-	cmd.Flags().BoolP("verbose", "v", false, "Show detailed version information")
+	// The flag of this command takes the place of the global one.
+	cmd.Flags().BoolP(verboseFlag, "v", false, "Show detailed version information")
 	return cmd
 }

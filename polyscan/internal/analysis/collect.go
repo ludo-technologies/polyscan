@@ -10,6 +10,7 @@ import (
 	"github.com/ludo-technologies/polyscan/polyscan/internal/generated"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/lang"
 	"github.com/ludo-technologies/polyscan/polyscan/internal/pathmatch"
+	"github.com/ludo-technologies/polyscan/polyscan/internal/progress"
 )
 
 // skippedDirs are the directories a walk never descends into: version
@@ -54,17 +55,24 @@ type collectedFile struct {
 // relative-path rule. Unless includeGenerated is set, a file whose leading
 // comment carries a generated-code marker is left out as well, and its
 // stored path is returned in the second list. Walk and stat use the absolute
-// path; the stored path keeps the caller's spelling.
-func collectFiles(paths []string, exclude []string, includeTests, includeGenerated bool) ([]collectedFile, []string, error) {
+// path; the stored path keeps the caller's spelling. In verbose mode log is
+// told of each file collected and of each file or directory left out, with
+// the reason.
+func collectFiles(paths []string, exclude []string, includeTests, includeGenerated bool, log *progress.Reporter) ([]collectedFile, []string, error) {
 	seen := map[string]bool{}
 	var files []collectedFile
 	var generatedFiles []string
 	add := func(stored, abs, rel string) {
 		language, ok := lang.ByPath(abs)
-		if !ok || seen[abs] || pathmatch.Matches(rel, exclude) {
+		if !ok || seen[abs] {
+			return
+		}
+		if pathmatch.Matches(rel, exclude) {
+			log.LeftOut(stored, "matches an exclude pattern")
 			return
 		}
 		if !includeTests && language.IsTestFile(rel) {
+			log.LeftOut(stored, "test file")
 			return
 		}
 		seen[abs] = true
@@ -73,9 +81,11 @@ func collectFiles(paths []string, exclude []string, includeTests, includeGenerat
 			// as skipped, with the reason.
 			if isGenerated, err := generated.File(abs); err == nil && isGenerated {
 				generatedFiles = append(generatedFiles, stored)
+				log.LeftOut(stored, "generated file")
 				return
 			}
 		}
+		log.Logf("collected %s", stored)
 		files = append(files, collectedFile{path: stored, abs: abs, rel: rel})
 	}
 	for _, p := range paths {
@@ -103,7 +113,12 @@ func collectFiles(paths []string, exclude []string, includeTests, includeGenerat
 				return err
 			}
 			if d.IsDir() {
-				if skipDir(d.Name()) || pathmatch.Matches(rel, exclude) {
+				if skipDir(d.Name()) {
+					log.LeftOut(filepath.Join(p, rel), "directory skipped by default")
+					return fs.SkipDir
+				}
+				if pathmatch.Matches(rel, exclude) {
+					log.LeftOut(filepath.Join(p, rel), "matches an exclude pattern")
 					return fs.SkipDir
 				}
 				return nil

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -79,5 +80,67 @@ func TestStopErasesTheLine(t *testing.T) {
 	}
 	if want := "\r                    \r"; !bytes.HasSuffix(buffer.Bytes(), []byte(want)) {
 		t.Errorf("drew %q, want it to end with %q", got, want)
+	}
+}
+
+func TestVerboseLogsStagesAndLines(t *testing.T) {
+	var buffer bytes.Buffer
+	r := Verbose(&buffer)
+	if !r.IsVerbose() {
+		t.Fatal("Verbose returned a Reporter that is not verbose")
+	}
+	r.Stage("Finding source files", 0)
+	r.Logf("collected %s", "main.go")
+	r.Stage("Analyzing files", 2)
+	r.Advance()
+	r.Time("complexity")()
+	r.Advance()
+	r.Stop()
+	// Stopping twice does not log the last stage again.
+	r.Stop()
+
+	lines := strings.Split(strings.TrimSuffix(buffer.String(), "\n"), "\n")
+	want := []string{"collected main.go", "Finding source files: ", "complexity: ", "Analyzing files: "}
+	if len(lines) != len(want) {
+		t.Fatalf("logged %q, want %d lines", buffer.String(), len(want))
+	}
+	for i, prefix := range want {
+		if !strings.HasPrefix(lines[i], prefix) {
+			t.Errorf("line %d is %q, want it to start with %q", i, lines[i], prefix)
+		}
+	}
+	// A stage is logged with the time it took.
+	if _, err := time.ParseDuration(strings.TrimPrefix(lines[1], "Finding source files: ")); err != nil {
+		t.Errorf("stage line %q does not end in a duration: %v", lines[1], err)
+	}
+	if strings.Contains(buffer.String(), "\r") {
+		t.Errorf("verbose log redraws a line: %q", buffer.String())
+	}
+}
+
+func TestLeftOutLogsAPathOnce(t *testing.T) {
+	var buffer bytes.Buffer
+	r := Verbose(&buffer)
+	r.LeftOut("node_modules", "directory skipped by default")
+	r.LeftOut("app.test.ts", "test file")
+	r.LeftOut("node_modules", "matches an exclude pattern")
+	want := "left out node_modules: directory skipped by default\nleft out app.test.ts: test file\n"
+	if got := buffer.String(); got != want {
+		t.Errorf("log = %q, want %q", got, want)
+	}
+}
+
+func TestOnlyAVerboseReporterLogs(t *testing.T) {
+	var buffer bytes.Buffer
+	for _, r := range []*Reporter{nil, newReporter(&buffer)} {
+		if r.IsVerbose() {
+			t.Error("a Reporter that was not made verbose reports that it is")
+		}
+		r.Logf("collected %s", "main.go")
+		r.LeftOut("vendor", "directory skipped by default")
+		r.Time("complexity")()
+	}
+	if buffer.Len() != 0 {
+		t.Errorf("wrote %q", buffer.String())
 	}
 }

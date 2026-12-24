@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `polyscan analyze` ends with a Markdown snippet of a shields.io badge that shows the grade of the project, and a link to star the repository. Both go to standard error in every output format, so a JSON or text report on standard output stays as it was (#193)
+- A global `--verbose` flag for `polyscan analyze` and `polyscan check`. It writes a log to stderr: the configuration file that was read and the settings in effect once the flags are laid over it, each file that was collected, each file or directory that was left out with the reason (an exclude pattern, a test file, a generated file, `.gitignore` for JavaScript/TypeScript, or a directory skipped by default), and the time each stage and each JavaScript/TypeScript analysis took. The reports on stdout are unchanged, so `--format json` output can still be piped. The flag has no `-v` shorthand, because `polyscan -v` prints the version, and `polyscan version --verbose` keeps its own meaning (#190)
 
 ### Fixed
 
