@@ -688,6 +688,37 @@ func TestAnalyzeOutputPath(t *testing.T) {
 	}
 }
 
+// TestAnalyzePrintsBadge checks that the badge follows the report on stderr and
+// stays out of stdout, where a JSON or text report can go.
+func TestAnalyzePrintsBadge(t *testing.T) {
+	const badge = "[![polyscan quality](https://img.shields.io/badge/polyscan-A-brightgreen)](https://github.com/ludo-technologies/polyscan)\n"
+	for _, tc := range []struct {
+		format string
+		args   []string
+	}{
+		{"html", []string{"--no-open", "--output", filepath.Join(t.TempDir(), "report.html")}},
+		{"json", nil},
+		{"text", nil},
+	} {
+		t.Run(tc.format, func(t *testing.T) {
+			cmd := rootCmd()
+			var stdout, stderr bytes.Buffer
+			cmd.SetOut(&stdout)
+			cmd.SetErr(&stderr)
+			cmd.SetArgs(append([]string{"analyze", "--select", "complexity", "--format", tc.format, "../../testdata/go/sample.go"}, tc.args...))
+			if err := cmd.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(stderr.String(), badge) {
+				t.Errorf("stderr lacks the badge:\n%s", stderr.String())
+			}
+			if strings.Contains(stdout.String(), "img.shields.io") {
+				t.Errorf("badge leaked to stdout:\n%s", stdout.String())
+			}
+		})
+	}
+}
+
 func TestAnalyzeOutputPathError(t *testing.T) {
 	for _, format := range []string{"json", "text", "html"} {
 		t.Run(format, func(t *testing.T) {
@@ -695,7 +726,7 @@ func TestAnalyzeOutputPathError(t *testing.T) {
 			if err == nil {
 				t.Fatal("directory output path returned no error")
 			}
-			if strings.Contains(out, "Health Score:") {
+			if strings.Contains(out, "Health Score:") || strings.Contains(out, "[Badge]") {
 				t.Errorf("reported success after write failure: %s", out)
 			}
 		})

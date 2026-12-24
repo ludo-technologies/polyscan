@@ -42,6 +42,8 @@ polyscan analyze --include-tests .
 polyscan analyze --include-generated .
 ```
 
+Each run ends with a Markdown badge of the project's grade, ready to paste into its README. It is printed to stderr, so it does not mix with a JSON or text report on stdout.
+
 `--select` takes any of `complexity`, `deadcode`, `clone`, `cbo`, `lcom` and `deps` (default: all); `deps` exists for Go, Rust, Java and JavaScript/TypeScript, `cbo` for Go, Rust, Java and JavaScript/TypeScript, `lcom` for Go, Rust and Java, `deadcode` for JavaScript/TypeScript only, and a deselected or missing dimension is left out of the health score. The JSON output is one document for every language, with `language` on every function and clone fragment.
 
 Version control, dependency and build output directories are not walked: any directory whose name starts with a dot, and `node_modules`, `vendor`, `target`, `build`, `dist` and `third_party`. A path named on the command line is analyzed whatever it is called. `--exclude` leaves out further files and directories, for every language and every analysis: a pattern without a slash is a glob matched against the file name and against each directory on the path, so `fixtures` drops every `fixtures` directory; a pattern with a slash is matched against the path relative to the analyzed directory, with `**` standing for any number of segments, so `src/generated/**` drops that tree. The flag takes a comma-separated list or may be repeated.
