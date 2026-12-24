@@ -455,6 +455,38 @@ func FormatCLISummary(summary *domain.AnalyzeSummary, duration time.Duration, di
 	return w.String()
 }
 
+// repositoryURL is the project page that the README badge links to.
+const repositoryURL = "https://github.com/ludo-technologies/polyscan"
+
+// FormatBadgeSnippet formats a Markdown badge with the grade, for the README
+// of the analyzed project, and a link to star the repository. It is empty when
+// the project has no grade: N/A is not a score to show, and its slash would
+// break the badge URL.
+func FormatBadgeSnippet(grade string) string {
+	color, ok := badgeColors[grade]
+	if !ok {
+		return ""
+	}
+	const rule = "--------------------------------------------------"
+	w := &strings.Builder{}
+	fmt.Fprintf(w, "\n%s\n", rule)
+	fmt.Fprintf(w, "[Badge] Add this to your README to show off your score:\n")
+	fmt.Fprintf(w, "[![polyscan quality](https://img.shields.io/badge/polyscan-%s-%s)](%s)\n",
+		grade, color, repositoryURL)
+	fmt.Fprintf(w, "\n[Star] Finding polyscan useful? %s\n", repositoryURL)
+	fmt.Fprintf(w, "%s\n", rule)
+	return w.String()
+}
+
+// badgeColors maps each grade to its shields.io color name.
+var badgeColors = map[string]string{
+	"A": "brightgreen",
+	"B": "yellow",
+	"C": "orange",
+	"D": "red",
+	"F": "critical",
+}
+
 // scoreIndicator returns a status emoji based on the score.
 // Thresholds align with grade boundaries: ✅ A/B (>=75), ⚠️ C (>=60), ❌ D/F (<60)
 func scoreIndicator(score int) string {

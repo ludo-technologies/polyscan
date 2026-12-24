@@ -78,6 +78,19 @@ The format determines where results go and what else is printed.
 
     The full human-readable report goes to standard output, ending with the health score breakdown. No separate summary is printed to standard error, because the text report already contains one.
 
+In every format, polyscan ends with a snippet on standard error that shows the grade of the project as a badge. Paste the Markdown into your README to show it there:
+
+```text
+--------------------------------------------------
+[Badge] Add this to your README to show off your score:
+[![polyscan quality](https://img.shields.io/badge/polyscan-B-yellow)](https://github.com/ludo-technologies/polyscan)
+
+[Star] Finding polyscan useful? https://github.com/ludo-technologies/polyscan
+--------------------------------------------------
+```
+
+The badge is a fixed image of that run, so update it when the grade changes. polyscan prints no snippet when the grade is `N/A`.
+
 While the analysis runs, polyscan shows one status line on standard error when standard error is a terminal. The line names the current stage, counts the files or analyses that are done, and gives the elapsed time:
 
 ```text

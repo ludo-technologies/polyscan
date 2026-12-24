@@ -139,9 +139,14 @@ Examples:
 			write := func(w io.Writer, format jsdomain.OutputFormat) error {
 				return formatter.WriteAnalyze(results, format, w, duration)
 			}
+			summary := service.BuildAnalyzeSummary(results)
 			summarize := func(w io.Writer) {
-				summary := service.BuildAnalyzeSummary(results)
 				fmt.Fprint(w, service.FormatCLISummary(summary, duration, results.Files.Diagnostics))
+			}
+			// The badge goes to stderr in every format, so it never ends up in
+			// a report that is written to stdout.
+			printBadge := func() {
+				fmt.Fprint(cmd.ErrOrStderr(), service.FormatBadgeSnippet(summary.Grade))
 			}
 
 			writeOutput := func() error {
@@ -158,10 +163,15 @@ Examples:
 				// The summary goes to stderr so it cannot pollute the
 				// machine-readable output.
 				summarize(cmd.ErrOrStderr())
+				printBadge()
 				return nil
 			case jsdomain.OutputFormatText:
 				// The text report carries its own health score section.
-				return writeOutput()
+				if err := writeOutput(); err != nil {
+					return err
+				}
+				printBadge()
+				return nil
 			}
 
 			if outputPath == "" {
@@ -176,6 +186,7 @@ Examples:
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "HTML report written to %s\n", absPath)
 			summarize(cmd.OutOrStdout())
+			printBadge()
 			if noOpen || util.IsSSH() {
 				return nil
 			}
