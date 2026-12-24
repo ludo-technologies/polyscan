@@ -2105,8 +2105,17 @@
 </div>
 </div>
 </div>
+<p>In every format, polyscan ends with a snippet on standard error that shows the grade of the project as a badge. Paste the Markdown into your README to show it there:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>--------------------------------------------------
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>[Badge] Add this to your README to show off your score:
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>[![polyscan quality](https://img.shields.io/badge/polyscan-B-yellow)](https://github.com/ludo-technologies/polyscan)
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>[Star] Finding polyscan useful? https://github.com/ludo-technologies/polyscan
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>--------------------------------------------------
+</span></code></pre></div>
+<p>The badge is a fixed image of that run, so update it when the grade changes. polyscan prints no snippet when the grade is <code>N/A</code>.</p>
 <p>While the analysis runs, polyscan shows one status line on standard error when standard error is a terminal. The line names the current stage, counts the files or analyses that are done, and gives the elapsed time:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Analyzing files 1250/4567 (12s)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Analyzing files 1250/4567 (12s)
 </span></code></pre></div>
 <p>polyscan erases the line before it prints anything else, so the line is never part of the output. When standard error is a pipe or a file, as in CI, polyscan prints no status line.</p>
 <h2 id="the-six-analyses">The six analyses<a class="headerlink" href="#the-six-analyses" title="Permanent link">&para;</a></h2>
@@ -2392,8 +2401,8 @@
 <h2 id="performance-notes">Performance notes<a class="headerlink" href="#performance-notes" title="Permanent link">&para;</a></h2>
 <p>The analyses run concurrently, so the wall clock time is set by the slowest one rather than by the sum. Clone detection is normally the slowest, followed by dead code detection.</p>
 <p>Dropping the analyses you do not need is the most effective way to speed up a run:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Roughly half the work of a full run on most projects</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--select<span class="w"> </span>complexity,deadcode<span class="w"> </span>src/
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Roughly half the work of a full run on most projects</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>polyscan<span class="w"> </span>analyze<span class="w"> </span>--select<span class="w"> </span>complexity,deadcode<span class="w"> </span>src/
 </span></code></pre></div>
 <p>The progress bar shown during an interactive run is driven by an elapsed-time estimate rather than by real progress, so it may sit near the end for a while on an unusually large repository. It is not stuck.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
