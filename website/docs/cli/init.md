@@ -47,6 +47,19 @@ Error: .polyscan.toml already exists: pass --force to overwrite it
 
 `--force` replaces the file with the defaults, so the settings in it are lost.
 
+## A jscan configuration file
+
+polyscan does not read the configuration files of jscan, such as `jscan.config.json`, and a run that finds one fails. Once `init` has written a `.polyscan.toml` next to it, that error is gone and the old settings do not apply. `init` warns when the directory has such a file:
+
+```console
+$ polyscan init
+Wrote .polyscan.toml
+polyscan reads it for any path analyzed in this directory or below it.
+warning: jscan.config.json is no longer read: move its settings to .polyscan.toml (see https://docs.codescan.dev/polyscan/configuration/)
+```
+
+[Migrating from jscan](../getting-started/migrating-from-jscan.md) says which setting goes where.
+
 ## A file with another name
 
 polyscan discovers only a file named `.polyscan.toml`. A file with another name has to be passed with `--config` on each run:

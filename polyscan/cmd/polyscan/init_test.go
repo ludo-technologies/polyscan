@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -99,6 +100,67 @@ func TestInitWritesTheFileNamedByConfig(t *testing.T) {
 	if want := "analyzed in " + filepath.Join("packages", "api") + " or below it"; !strings.Contains(out, want) {
 		t.Errorf("init output = %q, want %q", out, want)
 	}
+}
+
+// Without a .polyscan.toml a run fails on a jscan configuration file. The file
+// init writes ends that error, so init has to say the old settings are gone.
+func TestInitWarnsAboutAJscanConfiguration(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"main.go":                    "package main\n\nfunc main() {}\n",
+		"jscan.config.json":          "{}",
+		"packages/api/.jscanrc.json": "{}",
+	})
+	t.Chdir(dir)
+	if out, err := run(t, "check", "--quiet", "."); err == nil {
+		t.Fatalf("check with a jscan configuration file passed:\n%s", out)
+	}
+
+	const warning = "warning: jscan.config.json is no longer read: move its settings to " + config.FileName
+	stdout, stderr, err := runInit(t)
+	if err != nil {
+		t.Fatalf("init: %v\n%s", err, stderr)
+	}
+	if !strings.Contains(stdout, "Wrote "+config.FileName+"\n") {
+		t.Errorf("stdout = %q, want the file written", stdout)
+	}
+	if !strings.Contains(stderr, warning) {
+		t.Errorf("stderr = %q, want %q", stderr, warning)
+	}
+	if out, err := run(t, "check", "--quiet", "."); err != nil {
+		t.Errorf("check with the written file: %v\n%s", err, out)
+	}
+
+	// Only the directory of the written file counts.
+	nested := filepath.Join("packages", "api", config.FileName)
+	_, stderr, err = runInit(t, "--config", nested)
+	if err != nil {
+		t.Fatalf("init --config: %v\n%s", err, stderr)
+	}
+	if want := "warning: " + filepath.Join("packages", "api", ".jscanrc.json") + " is no longer read"; !strings.Contains(stderr, want) {
+		t.Errorf("stderr = %q, want %q", stderr, want)
+	}
+	if strings.Contains(stderr, "jscan.config.json") {
+		t.Errorf("stderr = %q, names a file of another directory", stderr)
+	}
+}
+
+func TestInitWithoutAJscanConfigurationDoesNotWarn(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if _, stderr, err := runInit(t); err != nil || stderr != "" {
+		t.Errorf("init: err = %v, stderr = %q, want neither", err, stderr)
+	}
+}
+
+// runInit runs init and returns its two output streams apart.
+func runInit(t *testing.T, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	cmd := rootCmd()
+	var out, errOut bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	cmd.SetArgs(append([]string{"init"}, args...))
+	err = cmd.Execute()
+	return out.String(), errOut.String(), err
 }
 
 func TestInitRejectsArgumentsAndAnEmptyName(t *testing.T) {

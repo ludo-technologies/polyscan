@@ -142,6 +142,20 @@ func Load(explicit, target string) (*Config, error) {
 	return read(path)
 }
 
+// LegacyFiles returns the jscan configuration files in dir. Their settings no
+// longer apply, and discovery reports one only as long as dir has no
+// .polyscan.toml.
+func LegacyFiles(dir string) []string {
+	var files []string
+	for _, name := range legacyFileNames {
+		path := filepath.Join(dir, name)
+		if _, err := os.Stat(path); err == nil {
+			files = append(files, path)
+		}
+	}
+	return files
+}
+
 // discover returns the nearest .polyscan.toml at or above target, or an
 // empty path when there is none. A jscan configuration file met first is an
 // error.
@@ -158,12 +172,9 @@ func discover(target string) (string, error) {
 		if _, err := os.Stat(path); err == nil {
 			return path, nil
 		}
-		for _, name := range legacyFileNames {
-			legacy := filepath.Join(dir, name)
-			if _, err := os.Stat(legacy); err == nil {
-				return "", fmt.Errorf("%s is no longer read: move its settings to %s in the same directory (see %s)",
-					legacy, FileName, DocsURL)
-			}
+		if legacy := LegacyFiles(dir); len(legacy) > 0 {
+			return "", fmt.Errorf("%s is no longer read: move its settings to %s in the same directory (see %s)",
+				legacy[0], FileName, DocsURL)
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {

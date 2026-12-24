@@ -56,7 +56,7 @@ The Graphviz DOT export (`jscan deps --dot`) was retired with the command. The n
 
 ## The `init` command
 
-[`polyscan init`](../cli/init.md) writes a `.polyscan.toml` that lists every setting with its default. It does not read a jscan configuration file, so the settings of one still have to be [moved by hand](#the-configuration-file-changed). The [configuration examples](../configuration/examples.md) page has complete files to copy.
+[`polyscan init`](../cli/init.md) writes a `.polyscan.toml` that lists every setting with its default. It does not read a jscan configuration file, so the settings of one still have to be [moved by hand](#the-configuration-file-changed). It warns when the directory has one. The [configuration examples](../configuration/examples.md) page has complete files to copy.
 
 ## The configuration file changed
 

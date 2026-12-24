@@ -25,7 +25,9 @@ The file lists every setting with its default and a comment that says what
 it does, so it changes nothing until you edit it. polyscan reads it for any
 path analyzed in that directory or below it.
 
-An existing file is left alone unless --force is given.
+An existing file is left alone unless --force is given. A jscan
+configuration file in the same directory is not read, and init warns about
+it.
 
 Examples:
   polyscan init                           # Write ` + config.FileName + `
@@ -42,6 +44,13 @@ Examples:
 				fmt.Fprintf(out, "polyscan reads it for any path analyzed in %s or below it.\n", describeDir(filepath.Dir(path)))
 			} else {
 				fmt.Fprintf(out, "Pass it with --config: polyscan analyze --config %s .\n", path)
+			}
+			// Without the new file a run fails on a jscan one. With it the run
+			// passes, so this is the last chance to say that the old settings
+			// do not apply.
+			for _, legacy := range config.LegacyFiles(filepath.Dir(path)) {
+				fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s is no longer read: move its settings to %s (see %s)\n",
+					legacy, path, config.DocsURL)
 			}
 			return nil
 		},
