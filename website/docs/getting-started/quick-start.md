@@ -82,6 +82,8 @@ medium_threshold = 20
 exclude = ["fixtures", "src/generated/**"]
 ```
 
+`polyscan init` writes a file that lists every setting with its default, as a starting point.
+
 The file is strict. A key that polyscan does not know is an error that names the key, so a misspelled setting is never silently ignored. The [configuration guide](../configuration/index.md) describes discovery, the `--config` flag, and how flags combine with the file.
 
 ## Where to go next

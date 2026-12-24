@@ -1,8 +1,9 @@
 // Command polyscan is a code quality analyzer that detects the language of
 // each file by its extension.
 //
-// It has three subcommands: analyze runs the analysis and writes a report,
-// check gates CI on quality thresholds, and version prints build information.
+// It has four subcommands: analyze runs the analysis and writes a report,
+// check gates CI on quality thresholds, init writes a configuration file,
+// and version prints build information.
 package main
 
 import (
@@ -35,6 +36,7 @@ func rootCmd() *cobra.Command {
 	}
 	cmd.AddCommand(analyzeCmd())
 	cmd.AddCommand(checkCmd())
+	cmd.AddCommand(initCmd())
 	cmd.AddCommand(versionCmd())
 	return cmd
 }

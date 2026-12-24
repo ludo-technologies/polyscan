@@ -118,6 +118,7 @@ nav:
       - cli/index.md
       - analyze: cli/analyze.md
       - check: cli/check.md
+      - init: cli/init.md
       - version: cli/version.md
   - Configuration:
       - configuration/index.md

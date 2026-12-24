@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `polyscan analyze` ends with a Markdown snippet of a shields.io badge that shows the grade of the project, and a link to star the repository. Both go to standard error in every output format, so a JSON or text report on standard output stays as it was (#193)
+- `polyscan init` writes a `.polyscan.toml` in the current directory that lists every setting with its default, each under a comment that says what it does. The file changes nothing until it is edited. An existing file is left alone unless `--force` is given, and `--config` names another file to write. A jscan configuration file in the same directory gets a warning, because its settings are not read (#192)
 
 ### Fixed
 
