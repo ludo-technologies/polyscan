@@ -675,3 +675,25 @@ func TestBuildAnalyzeSummary_DeadCodeRateUsesDeadCodeFiles(t *testing.T) {
 			alone.DeadCodeScore, mixed.DeadCodeScore)
 	}
 }
+
+func TestFormatBadgeSnippet(t *testing.T) {
+	for grade, color := range map[string]string{
+		"A": "brightgreen", "B": "yellow", "C": "orange", "D": "red", "F": "critical",
+	} {
+		want := "https://img.shields.io/badge/polyscan-" + grade + "-" + color + ")"
+		if got := FormatBadgeSnippet(grade); !strings.Contains(got, want) {
+			t.Errorf("snippet for grade %s lacks %q:\n%s", grade, want, got)
+		}
+	}
+}
+
+// An invalid summary has the grade N/A, whose slash would break the badge URL.
+func TestFormatBadgeSnippet_NoBadgeForInvalidSummary(t *testing.T) {
+	summary := &domain.AnalyzeSummary{TotalFiles: 1, AnalyzedFiles: 1, ComplexityEnabled: true, AverageComplexity: -1}
+	if err := summary.CalculateHealthScore(); err == nil {
+		t.Fatal("summary with a negative average complexity is valid")
+	}
+	if got := FormatBadgeSnippet(summary.Grade); got != "" {
+		t.Errorf("snippet for grade %s = %q, want none", summary.Grade, got)
+	}
+}

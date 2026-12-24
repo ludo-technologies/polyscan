@@ -459,35 +459,32 @@ func FormatCLISummary(summary *domain.AnalyzeSummary, duration time.Duration, di
 const repositoryURL = "https://github.com/ludo-technologies/polyscan"
 
 // FormatBadgeSnippet formats a Markdown badge with the grade, for the README
-// of the analyzed project, and a link to star the repository.
+// of the analyzed project, and a link to star the repository. It is empty when
+// the project has no grade: N/A is not a score to show, and its slash would
+// break the badge URL.
 func FormatBadgeSnippet(grade string) string {
+	color, ok := badgeColors[grade]
+	if !ok {
+		return ""
+	}
 	const rule = "--------------------------------------------------"
 	w := &strings.Builder{}
 	fmt.Fprintf(w, "\n%s\n", rule)
 	fmt.Fprintf(w, "[Badge] Add this to your README to show off your score:\n")
 	fmt.Fprintf(w, "[![polyscan quality](https://img.shields.io/badge/polyscan-%s-%s)](%s)\n",
-		grade, badgeColor(grade), repositoryURL)
+		grade, color, repositoryURL)
 	fmt.Fprintf(w, "\n[Star] Finding polyscan useful? %s\n", repositoryURL)
 	fmt.Fprintf(w, "%s\n", rule)
 	return w.String()
 }
 
-// badgeColor returns the shields.io color name for a grade.
-func badgeColor(grade string) string {
-	switch grade {
-	case "A":
-		return "brightgreen"
-	case "B":
-		return "yellow"
-	case "C":
-		return "orange"
-	case "D":
-		return "red"
-	case "F":
-		return "critical"
-	default:
-		return "lightgrey"
-	}
+// badgeColors maps each grade to its shields.io color name.
+var badgeColors = map[string]string{
+	"A": "brightgreen",
+	"B": "yellow",
+	"C": "orange",
+	"D": "red",
+	"F": "critical",
 }
 
 // scoreIndicator returns a status emoji based on the score.
